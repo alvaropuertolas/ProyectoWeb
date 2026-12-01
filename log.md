@@ -29,6 +29,11 @@ Reglas:
 
 ---
 
+## 2026-12-01 — Frase final con glitch y vuelta sin salto
+- **Cambios:** "El algoritmo elige por ti." se escribe con el efecto de descifrado (glitch) y pasa a Kuronuri 50, porque en 100 la "El" se deshacía. La vuelta ya no es un salto: bajo el naranja se sale de la sala y se vuelve a la portada; la frase se rompe en glifos, el naranja se encoge en un círculo hacia el centro con una nota suave y deja ver la portada mientras las manchas vuelven a formar el nombre (la entrada se repite: HUD "ADQUIRIENDO" y registros contando). El overlay naranja se mueve al `body` para seguir encima cuando la sala desaparece.
+- **Motivo:** el usuario quiere la frase con efecto de escritura, que "El" se lea bien y que volver al inicio no sea un salto seco.
+- **Verificación:** Safari escritorio, ciclo completo: frase a medio descifrar capturada; al cerrarse, el círculo naranja encogiéndose sobre la portada con la entrada repitiéndose. Sin errores en consola.
+
 ## 2026-12-01 — Sonido del remolino y ajustes de móvil
 - **Cambios:** el pad ya no se apaga al entrar en el veredicto. El remolino tiene su propio zumbido grave (dos dientes de sierra a 55 Hz con filtro) que crece al formarse y se abre con cada forma tragada, y un tono de tensión que sube mientras tira de una blanca y se corta si la salvas; todo calla al salir de "fin". Móvil: sin cursor, tus 14 esperan debajo del remolino (antes tapaban la lista de años), y en "fin" arrastrar con el dedo mueve tus 14 sin cambiar de año.
 - **Motivo:** el usuario pide revisar móvil y que las pantallas finales tengan sonido.

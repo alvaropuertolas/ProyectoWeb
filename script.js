@@ -9,6 +9,9 @@
   const yearsEl = document.querySelector('#roomYears');
   const cardEl = document.querySelector('#roomCard');
   const verdictEl = document.querySelector('#verdict');
+  // El naranja del final tiene que seguir encima cuando la sala ya se ha ido
+  const autoEl = document.querySelector('.autoplay');
+  if (autoEl) document.body.appendChild(autoEl);
   const teleZ = document.querySelector('#teleZ');
   const teleHead = document.querySelector('#teleHead');
   const hud = {
@@ -136,6 +139,30 @@
     document.body.classList.remove('is-intro');
   }
   lastScroll = window.scrollY;
+
+  // Vuelve a formar el nombre con las manchas, como al cargar la web
+  function replayIntro() {
+    if (reduceMotion) return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    lastScroll = 0;
+    smoothP = 0;
+    document.body.classList.add('is-intro');
+    intro.active = true;
+    intro.start = performance.now();
+    if (!buildNameTargets()) {
+      intro.active = false;
+      document.body.classList.remove('is-intro');
+      return;
+    }
+    setTimeout(() => {
+      document.body.classList.remove('is-intro');
+      document.querySelectorAll('.panel--cover [data-decode]').forEach((el) => decode(el, el.dataset.text || el.textContent, 900));
+    }, HOLD_END);
+    setTimeout(() => {
+      intro.active = false;
+      intro.mix = 0;
+    }, INTRO_END);
+  }
 
   function skipIntro() {
     if (!intro.active) return;
@@ -1034,14 +1061,18 @@
   }
 
   // Al 100 %: el punto estalla en un círculo naranja que lo cubre todo,
-  // aparece "El algoritmo elige por ti." y la web vuelve sola a la portada
+  // "El algoritmo elige por ti." se escribe con glitch y, por debajo, se vuelve
+  // a la portada; el naranja se encoge y deja ver el nombre formándose otra vez
   function startAutoplay(st, now) {
     st.endAt = now;
     const at = room.verdictAt;
+    const auto = document.querySelector('.autoplay');
+    const line = auto && auto.querySelector('.autoplay__line');
     blip(60, 1.6, 'sine', 0.18, 30);
     setTimeout(() => {
-      if (room.verdictAt !== at || !verdictEl) return;
+      if (room.verdictAt !== at || !auto) return;
       verdictEl.classList.add('is-auto');
+      auto.classList.add('is-on');
       blip(48, 2.8, 'sine', 0.3, 28);
       blip(96, 1.4, 'triangle', 0.08, 40);
       if (audio && soundOn) {
@@ -1049,12 +1080,22 @@
         audio.noiseGain.gain.setTargetAtTime(0.1, t, 0.05);
         audio.noiseGain.gain.setTargetAtTime(0.012, t + 0.6, 0.4);
       }
+      if (line) {
+        line.textContent = '';
+        setTimeout(() => decode(line, 'El algoritmo elige por ti.', 1300), reduceMotion ? 0 : 650);
+      }
       setTimeout(() => {
         if (room.verdictAt !== at || !roomMode) return;
+        // Bajo el naranja: fuera la sala y vuelta a la portada
         exitRoom();
-        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-        setTimeout(() => verdictEl.classList.remove('is-auto'), 700);
-      }, 3600);
+        verdictEl.classList.remove('is-auto');
+        replayIntro();
+        if (line) decode(line, '▓▒░ ▒▓░▒▓░▒ ░▓▒░▒ ▓░▒ ░▓.', 350);
+        setTimeout(() => {
+          auto.classList.remove('is-on');
+          blip(392, 1.1, 'sine', 0.05);
+        }, 450);
+      }, 4000);
     }, reduceMotion ? 0 : 1500);
   }
 
