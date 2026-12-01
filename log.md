@@ -29,6 +29,46 @@ Reglas:
 
 ---
 
+## 2026-12-01 — Sonido del remolino y ajustes de móvil
+- **Cambios:** el pad ya no se apaga al entrar en el veredicto. El remolino tiene su propio zumbido grave (dos dientes de sierra a 55 Hz con filtro) que crece al formarse y se abre con cada forma tragada, y un tono de tensión que sube mientras tira de una blanca y se corta si la salvas; todo calla al salir de "fin". Móvil: sin cursor, tus 14 esperan debajo del remolino (antes tapaban la lista de años), y en "fin" arrastrar con el dedo mueve tus 14 sin cambiar de año.
+- **Motivo:** el usuario pide revisar móvil y que las pantallas finales tengan sonido.
+- **Verificación:** Safari a 390 × 844: portada, ficha de 2022 y veredicto legibles; arrastre táctil simulado mueve el círculo y se queda en "fin"; sin errores en consola. El sonido no se ha escuchado (la sesión no tiene audio) y falta probar en un móvil real.
+
+## 2026-12-01 — 3,5 s por forma y el naranja lo invade todo
+- **Cambios:** el remolino traga una forma cada ~3,5 s. Final nuevo: tras contraerse en un punto, el naranja se expande desde el centro en un círculo hasta cubrir toda la pantalla (con golpe grave y ráfaga de ruido); encima aparece en oscuro "El algoritmo elige por ti." y, a los ~3,6 s, la web vuelve a la portada. Los controles de la sala se ocultan mientras tanto.
+- **Motivo:** el usuario quiere más ritmo y una animación de verdad antes del texto, no un salto.
+- **Verificación:** Safari escritorio: círculo completo con 12 restantes al 88 %; al 100 %, pantalla naranja con el texto (capturada) y vuelta a la portada. Sin probar en móvil ni con sonido.
+
+## 2026-12-01 — Absorción cada 5 s y final sobrio
+- **Cambios:** la absorción se mide en tiempo real (una forma cada ~5 s con el cursor quieto), ya no por fotogramas. Fuera la onda y el estallido: al tragarse la última, todo se contrae en un punto naranja que late una vez y se apaga. El texto final es "El algoritmo elige por ti." (sin cuenta atrás) y a los ~3 s la web vuelve sola a la portada.
+- **Motivo:** el usuario lo ve demasiado lento, la explosión le parece cutre y quiere el texto "el algoritmo elige por ti" antes de volver al inicio.
+- **Verificación:** Safari escritorio: 94 % a los 47 s (≈ 5 s por forma); al 100 % se contrae y vuelve a la portada. El texto final no se llegó a capturar.
+
+## 2026-12-01 — Círculo completo, absorción lenta y final en autoplay
+- **Cambios:** las claras que quedan se reparten siempre en un círculo completo alrededor del cursor. El remolino absorbe más despacio (≈ 5,5 s por forma). Quitado "YA NO ELIGES NADA": al tragarse la última, el remolino se colapsa en un punto, sale una onda naranja, las manchas salen despedidas y aparece una reproducción automática ("Si no eliges, eligen por ti.") con cuenta atrás de 5 en un anillo; al terminar, la web vuelve sola a la portada.
+- **Motivo:** peticiones del usuario: círculo siempre completo, absorber más lento y que al 100 % ocurra algo.
+- **Verificación:** Safari escritorio con el cursor quieto: a 96 % las 4 restantes forman el círculo; al 100 % se activa el autoplay y vuelve a la portada. La pantalla del autoplay no se capturó. Sin probar en móvil real ni con sonido.
+
+## 2026-12-01 — Sin etiquetas en el remolino
+- **Cambios:** quitadas las etiquetas "ALGORITMO · %" y "TÚ · %" del veredicto. Se mantiene "YA NO ELIGES NADA" cuando el remolino se traga las 14.
+- **Motivo:** con la mecánica de quedarse quieto, el usuario ya no las ve necesarias.
+- **Verificación:** `node --check` sin errores; sin revisión visual.
+
+## 2026-12-01 — Vuelve el remolino, ahora se entiende solo
+- **Cambios:** quitado el ojo del veredicto; vuelve el remolino de las 86 y las 14 claras que siguen al cursor. Para que se entienda sin explicación: etiquetas con línea guía en la escena ("ALGORITMO · 86 %" en el remolino, "TÚ · 14 %" en tus claras) y una mecánica: si el cursor se queda quieto más de 1,5 s, el remolino atrapa una clara (se estira atada al centro con una línea naranja) y se la traga; se vuelve naranja, suena un golpe grave y el número sube en directo (87 %, 88 %…). Si mueves el ratón, la que caía se escapa. Con las 14 tragadas aparece "YA NO ELIGES NADA". Pista: "si te quedas quieto, el algoritmo elige por ti". Quitada del pie la fila fija "lo que elegí yo 14 %".
+- **Motivo:** al usuario le gustaba más el remolino, pero quedaba aburrido y no se entendía sin explicación.
+- **Verificación:** Safari escritorio: tras quedarse quieto, el número pasa a 87 % y las etiquetas a 87 / 13; sin errores en consola. Sin probar en móvil real ni con sonido.
+
+## 2026-12-01 — Las 86 forman el ojo
+- **Cambios:** en el veredicto, las 86 manchas naranjas ya no se hunden en un remolino: dejan la esfera y forman el ojo de la portada (contorno de almendra, iris y pupila) con trazos finos. El iris mira hacia donde están tus 14 claras (el cursor) y el ojo parpadea si te acercas o cada pocos segundos. Pista: "las 14 claras son tuyas · el ojo no las pierde".
+- **Motivo:** el usuario no entendía qué significaban el centro naranja y las blancas que siguen al ratón; se juntan las opciones 1 y 2.
+- **Verificación:** Safari escritorio con cursor simulado abajo a la izquierda: el iris lo sigue; sin errores en consola. Sin probar en móvil real.
+
+## 2026-12-01 — Veredicto: esfera de 100 manchas
+- **Cambios:** fuera la sala con TV (código, estilos y sonidos). El veredicto es ahora una esfera de 100 manchas, una por cada 1 %, que se forma al llegar a "fin". Las 86 del algoritmo se vuelven naranjas y se hunden en un remolino central; las 14 claras se sueltan y siguen al cursor en anillo, unidas por un hilo fino. La cámara se queda quieta: lo único que mueves son tus 14. Texto sobrio en el estilo de las fichas: "Veredicto · 2025", 86 % que cuenta, la frase en Kuronuri 100, las cifras, "las 14 claras son tuyas · muévelas" y "¿Y tú, cuántos eliges?". Sonido de barrido grave al hundirse.
+- **Motivo:** la profesora y el usuario ven la TV demasiado caricaturesca para el tono de la web; se elige la opción 2 de tres propuestas en 3D.
+- **Verificación:** Safari escritorio a 2 s y a 7 s con cursor simulado; sin errores en consola. Sin probar en móvil real ni con sonido.
+
 ## 2026-11-26 — Sin silla y "?" sin cortar
 - **Cambios:** quitada la silla de la sala del veredicto. "¿Y tú, cuántos eliges?" con margen a la derecha para que la cursiva no corte la "?".
 - **Motivo:** el usuario ve la silla fuera de lugar y la interrogación cortada.

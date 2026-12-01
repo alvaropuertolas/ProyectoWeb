@@ -87,7 +87,7 @@
     { year: 2025, level: 100, algo: 86, world: 'vortex', beat: '223 vídeos en un solo día.',
       stats: [['vídeos', 7660], ['búsquedas', 1366], ['vídeos por búsqueda', 5.6]] },
     // Último capítulo: responde a la pregunta del home
-    { year: 'fin', verdict: true, algo: 86, world: 'tv' }
+    { year: 'fin', verdict: true, algo: 86, world: 'sphere' }
   ];
   // Reproducciones por hora del día (00–23), normalizadas: el reloj de 2021
   const HOURS = [0.44, 0.41, 0.32, 0.13, 0.03, 0.01, 0, 0.01, 0.04, 0.04, 0.05, 0.15,
@@ -158,6 +158,7 @@
   }
 
   window.addEventListener('pointermove', (e) => {
+    room.lastMove = performance.now();
     pointer.tx = e.clientX;
     pointer.ty = e.clientY;
 
@@ -738,6 +739,24 @@
       } else if (c.world === 'vortex') {
         // 223: los vídeos de su peor día
         for (let k = 0; k < n(223, 120); k++) c.items.push({ a: rnd(0, TAU), r: rnd(60, 560), dz: rnd(-300, 300), sp: rnd(0.6, 1.4) });
+      } else if (c.world === 'sphere') {
+        // Fibonacci: 100 puntos repartidos por igual; 86 al azar son del algoritmo
+        const ids = Array.from({ length: 100 }, (_, k) => k).sort(() => Math.random() - 0.5);
+        const algoSet = new Set(ids.slice(0, 86));
+        let oa = 0;
+        let om = 0;
+        for (let k = 0; k < 100; k++) {
+          const yy = 1 - (k / 99) * 2;
+          const rr = Math.sqrt(1 - yy * yy);
+          const th = k * 2.39996;
+          const algo = algoSet.has(k);
+          c.items.push({
+            k, algo, order: algo ? oa++ : om++,
+            bx: Math.cos(th) * rr, by: yy, bz: Math.sin(th) * rr,
+            ox: rnd(-900, 900), oy: rnd(-600, 600), oz: rnd(-400, 600),
+            shape: makeShape(5 + Math.floor(rnd(0, 4))), rot: rnd(0, TAU), phase: rnd(0, TAU)
+          });
+        }
       } else if (c.world === 'search') {
         for (let k = 0; k < n(28, 16); k++) {
           c.items.push({ a: rnd(0, TAU), r: rnd(200, 520), dz: rnd(-200, 200), size: rnd(2, 5), shape: makeShape(5) });
@@ -847,24 +866,27 @@
     } else {
       blip(660 - i * 55, 0.7, i > 3 ? 'triangle' : 'sine', 0.05);
     }
-    if (audio && audio.noiseGain && soundOn) {
-      // En el veredicto el ruido se corta: silencio antes del golpe
-      audio.master.gain.setTargetAtTime(d.verdict ? 0.04 : 0.16, audio.ctx.currentTime, 0.3);
+    if (!d.verdict) vortexSound(0, 0, 0);
+    if (verdictEl) {
+      verdictEl.classList.toggle('is-on', !!d.verdict);
+      verdictEl.classList.remove('is-auto');
     }
-    if (verdictEl) verdictEl.classList.toggle('is-on', !!d.verdict);
     room.verdictAt = d.verdict ? performance.now() : 0;
-    // La TV se enciende: chasquido, pitido agudo y un golpe de estática
+    // Las 86 se hunden: un barrido grave; luego el número
     if (d.verdict) {
+      const room0 = room.verdictAt;
+      for (const it of room.chapters[i].items) {
+        it.cur = null;
+        it.eaten = false;
+        it.pull = 0;
+      }
+      room.sphere = null;
+      room.lastMove = performance.now();
       setTimeout(() => {
-        if (!room.verdictAt) return;
-        blip(140, 0.25, 'square', 0.05, 60);
-        blip(7800, 1.6, 'sine', 0.008);
-        if (audio && soundOn) {
-          const t = audio.ctx.currentTime;
-          audio.noiseGain.gain.setTargetAtTime(0.16, t, 0.02);
-          audio.noiseGain.gain.setTargetAtTime(0.012, t + 0.35, 0.25);
-        }
-      }, reduceMotion ? 0 : 1950);
+        if (room.verdictAt !== room0) return;
+        blip(320, 2.4, 'sine', 0.06, 55);
+        countUp(verdictEl.querySelector('#verdictNum'), 86, '', '');
+      }, reduceMotion ? 0 : 2600);
     }
     if (d.verdict) return;
 
@@ -922,6 +944,7 @@
 
   function exitRoom() {
     if (!roomMode) return;
+    vortexSound(0, 0, 0);
 
     roomMode = false;
     roomDrag = null;
@@ -1000,399 +1023,210 @@
     }
   }
 
-  // Pantalla de la TV: se pinta en un canvas aparte y se proyecta sobre el cristal
-  const tvCanvas = document.createElement('canvas');
-  tvCanvas.width = 640;
-  tvCanvas.height = 552;
-  const tv = tvCanvas.getContext('2d');
-
-  function paintScreen(on, num, now) {
-    const W = tvCanvas.width;
-    const H = tvCanvas.height;
-    tv.fillStyle = '#0f0f10';
-    tv.fillRect(0, 0, W, H);
-
-    if (on < 1) {
-      // Encendido de tele antigua: una raya que se abre en horizontal y luego en vertical
-      const w = W * Math.min(1, on * 2);
-      const h = on < 0.5 ? 3 : 3 + (H - 3) * ((on - 0.5) * 2);
-      tv.fillStyle = `rgba(242, 239, 233, ${0.9 - on * 0.6})`;
-      tv.fillRect((W - w) / 2, (H - h) / 2, w, h);
-      return;
-    }
-
-    const jump = Math.sin(now * 0.0021) > 0.985 ? (Math.random() - 0.5) * 30 : 0;
-    tv.save();
-    tv.translate(0, jump);
-    tv.textBaseline = 'alphabetic';
-    tv.textAlign = 'left';
-    tv.fillStyle = '#ff5a36';
-    tv.font = '400 18px ui-monospace, Menlo, monospace';
-    tv.fillText('VEREDICTO · 2025', 40, 58);
-    tv.textAlign = 'right';
-    tv.fillText('CH ' + String(Math.round(num)).padStart(2, '0'), W - 40, 58);
-
-    tv.textAlign = 'left';
-    tv.fillStyle = '#f2efe9';
-    tv.font = '400 230px Helvetica, "Helvetica Neue", Arial, sans-serif';
-    tv.fillText(String(Math.round(num)), 30, 300);
-    tv.fillStyle = '#ff5a36';
-    tv.font = '400 80px Helvetica, "Helvetica Neue", Arial, sans-serif';
-    tv.fillText('%', 285, 300);
-
-    tv.fillStyle = '#f2efe9';
-    tv.font = 'italic 400 38px "Kuronuri 100", Georgia, serif';
-    tv.fillText('de lo que vi', 40, 380);
-    tv.fillText('no lo elegí yo.', 40, 425);
-
-    // 10 × 10: cada casilla un 1 %, naranja las que eligió el algoritmo
-    const cell = 18;
-    const gap = 5;
-    const ox = W - 40 - (cell + gap) * 10 + gap;
-    const oy = 140;
-    for (let k = 0; k < 100; k++) {
-      const x = ox + (k % 10) * (cell + gap);
-      const y = oy + Math.floor(k / 10) * (cell + gap);
-      if (k < num) {
-        tv.fillStyle = '#ff5a36';
-        tv.fillRect(x, y, cell, cell);
-      } else if (num >= 86) {
-        tv.fillStyle = '#f2efe9';
-        tv.fillRect(x, y, cell, cell);
-      } else {
-        tv.strokeStyle = 'rgba(242, 239, 233, 0.3)';
-        tv.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
-      }
-    }
-    tv.restore();
-
-    // Líneas de barrido, estática y viñeta
-    tv.fillStyle = 'rgba(0, 0, 0, 0.28)';
-    for (let y = 0; y < H; y += 4) tv.fillRect(0, y, W, 1.5);
-    tv.fillStyle = 'rgba(242, 239, 233, 0.07)';
-    for (let k = 0; k < 160; k++) tv.fillRect(Math.random() * W, Math.random() * H, 2, 2);
-    const vg = tv.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.8);
-    vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vg.addColorStop(1, 'rgba(0, 0, 0, 0.6)');
-    tv.fillStyle = vg;
-    tv.fillRect(0, 0, W, H);
+  // Zumbido del remolino (fuerza 0–1, cuánto se ha tragado) y tensión de la que cae
+  function vortexSound(level, eaten, pull) {
+    if (!audio || !audio.vGain) return;
+    const t = audio.ctx.currentTime;
+    audio.vGain.gain.setTargetAtTime(0.35 * level, t, 0.15);
+    audio.vFilter.frequency.setTargetAtTime(150 + level * 220 + eaten * 45, t, 0.3);
+    audio.tGain.gain.setTargetAtTime(0.22 * pull * level, t, 0.08);
+    audio.tOsc.frequency.setTargetAtTime(180 + pull * 520, t, 0.08);
   }
 
-  // Sala final: suelo, paredes y una tele antigua que se construyen línea a línea
-  function drawTV(zc, P, now, fog) {
-    const el = room.verdictAt ? now - room.verdictAt : 0;
-    const bt = reduceMotion ? 1 : clamp01(el / 2600);
-    if (bt <= 0) return;
-    const seg = (a, b) => clamp01((bt - a) / (b - a));
-    const B = (a) => `rgba(242, 239, 233, ${a * fog})`;
-    const L = (a, b, k, col) => {
-      if (k <= 0) return;
-      const p = P(a[0], a[1], a[2]);
-      const q = P(b[0], b[1], b[2]);
-      if (!p || !q) return;
-      ctx.strokeStyle = col;
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k);
-      ctx.stroke();
-    };
-    const poly = (pts, fill, stroke) => {
-      const q = pts.map((v) => P(v[0], v[1], v[2]));
-      if (q.some((v) => !v)) return null;
-      ctx.beginPath();
-      q.forEach((v, k) => (k ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y)));
-      ctx.closePath();
-      if (fill) {
-        ctx.fillStyle = fill;
-        ctx.fill();
+  // Al 100 %: el punto estalla en un círculo naranja que lo cubre todo,
+  // aparece "El algoritmo elige por ti." y la web vuelve sola a la portada
+  function startAutoplay(st, now) {
+    st.endAt = now;
+    const at = room.verdictAt;
+    blip(60, 1.6, 'sine', 0.18, 30);
+    setTimeout(() => {
+      if (room.verdictAt !== at || !verdictEl) return;
+      verdictEl.classList.add('is-auto');
+      blip(48, 2.8, 'sine', 0.3, 28);
+      blip(96, 1.4, 'triangle', 0.08, 40);
+      if (audio && soundOn) {
+        const t = audio.ctx.currentTime;
+        audio.noiseGain.gain.setTargetAtTime(0.1, t, 0.05);
+        audio.noiseGain.gain.setTargetAtTime(0.012, t + 0.6, 0.4);
       }
-      if (stroke) {
-        ctx.strokeStyle = stroke;
+      setTimeout(() => {
+        if (room.verdictAt !== at || !roomMode) return;
+        exitRoom();
+        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+        setTimeout(() => verdictEl.classList.remove('is-auto'), 700);
+      }, 3600);
+    }, reduceMotion ? 0 : 1500);
+  }
+
+  // Veredicto: 100 manchas en esfera, una por cada 1 %. Las 86 del algoritmo se
+  // hunden en un remolino; las 14 claras siguen al cursor. Si el cursor se queda
+  // quieto, el remolino se traga las claras una a una y el número sube.
+  function drawSphere(c, zc, P, now, fog) {
+    if (!room.verdictAt) return;
+    const el = reduceMotion ? 9000 : now - room.verdictAt;
+    const C = zc + 350;
+    const R = 340;
+    const rot = now * 0.00012;
+    const cr = Math.cos(rot);
+    const srot = Math.sin(rot);
+    const center = P(0, 0, C);
+    if (!center) return;
+    const st = room.sphere || (room.sphere = { eaten: 0, victim: null, shown: 86 });
+
+    // Dónde está el cursor a la profundidad de la esfera
+    // Sin cursor todavía (móvil sin tocar), tus 14 esperan debajo del remolino
+    const px = pointer.seen ? pointer.tx : center.x;
+    const py = pointer.seen ? pointer.ty : center.y + Math.min(vh * 0.28, 260);
+    const cxW = (px - center.x) / center.s;
+    const cyW = (py - center.y) / center.s;
+
+    const drain = smooth((el - 2600) / 2600);
+
+    // Quieto más de 1,5 s: el remolino elige una víctima y tira de ella
+    const idle = now - (room.lastMove || 0) > 1500 && el > 5200;
+    if (idle && !st.victim) st.victim = c.items.find((it) => !it.algo && !it.eaten) || null;
+    const dtS = Math.min(100, now - (st.lastT || now));
+    st.lastT = now;
+    if (st.victim) {
+      // Tiempo real, no fotogramas: una forma cada ~3,5 s con el cursor quieto
+      st.victim.pull = Math.max(0, Math.min(1, (st.victim.pull || 0) + (idle ? dtS / 3300 : -dtS / 400)));
+      if (st.victim.pull >= 1) {
+        st.victim.eaten = true;
+        st.eaten++;
+        st.victim = null;
+        blip(180, 0.5, 'sine', 0.06, 70);
+        if (st.eaten >= 14) startAutoplay(st, now);
+      } else if (st.victim.pull <= 0) {
+        st.victim = null;
+      }
+    }
+    const algoPct = 86 + st.eaten;
+    vortexSound(drain * (st.endAt ? clamp01(1 - (now - st.endAt) / 1100) : 1), st.eaten, st.victim ? st.victim.pull : 0);
+    if (st.shown !== algoPct && el > 4000) {
+      st.shown = algoPct;
+      const num = verdictEl && verdictEl.querySelector('#verdictNum');
+      if (num) num.textContent = algoPct;
+    }
+
+    // Resplandor del remolino: crece con cada una que se traga
+    if (drain > 0) {
+      const r = (260 + st.eaten * 14) * center.s;
+      const g = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, r);
+      g.addColorStop(0, `rgba(255, 90, 54, ${(0.16 + st.eaten * 0.012) * drain * fog})`);
+      g.addColorStop(1, 'rgba(255, 90, 54, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(center.x - r, center.y - r, r * 2, r * 2);
+    }
+
+    const vortex = (it, sx, sz, d) => {
+      const k = it.k;
+      const core = 40 + (k % 6) * 11;
+      const r = R + (core - R) * d;
+      const spin = d * (now * 0.0021 * (1 + (k % 3) * 0.35) + it.phase);
+      return [
+        (sx * Math.cos(spin) - it.by * Math.sin(spin)) * r,
+        (sx * Math.sin(spin) + it.by * Math.cos(spin)) * r,
+        sz * r * (1 - d * 0.7)
+      ];
+    };
+
+    // Las que quedan se reparten en un círculo completo alrededor del cursor
+    const left = c.items.filter((it) => !it.algo && !it.eaten).sort((a, b) => a.order - b.order);
+    const slot = new Map(left.map((it, i) => [it, i]));
+
+    // Final: todo se contrae en un punto, late una vez y se apaga
+    const te = st.endAt ? now - st.endAt : -1;
+    const collapse = te < 0 ? 1 : 1 - smooth(te / 1100);
+    const fade = te < 0 ? 1 : clamp01(1 - (te - 1100) / 700);
+    if (te > 900) {
+      const beat = Math.sin(clamp01((te - 900) / 600) * Math.PI);
+      ctx.fillStyle = `rgba(255, 90, 54, ${0.9 * fade * fog})`;
+      ctx.beginPath();
+      ctx.arc(center.x, center.y, (3 + beat * 6) * center.s * 2, 0, TAU);
+      ctx.fill();
+    }
+    if (te >= 0 && fade <= 0) return;
+
+    const drawn = [];
+    for (const it of c.items) {
+      const k = it.k;
+      const sx = it.bx * cr - it.bz * srot;
+      const sz = it.bx * srot + it.bz * cr;
+      const asm = smooth((el - k * 9) / 1300);
+      let x = it.ox + (sx * R - it.ox) * asm;
+      let y = it.oy + (it.by * R - it.oy) * asm;
+      let z = it.oz + (sz * R - it.oz) * asm;
+      let size = 13;
+
+      if (it.algo || it.eaten) {
+        const d = it.eaten ? 1 : smooth((el - 2600 - it.order * 14) / 2200);
+        if (d > 0) {
+          [x, y, z] = vortex(it, sx, sz, d);
+          size = 13 - d * 5;
+        }
+      } else {
+        // Las tuyas: un anillo alrededor del cursor, con retraso de muelle
+        const f = smooth((el - 2600) / 1200);
+        const a = (slot.get(it) ?? 0) * (TAU / Math.max(1, left.length)) + now * 0.0004;
+        let tx = cxW + Math.cos(a) * 95;
+        let ty = cyW + Math.sin(a) * 95;
+        // La víctima se estira hacia el remolino
+        const pull = it.pull || 0;
+        tx += (0 - tx) * pull * pull;
+        ty += (0 - ty) * pull * pull;
+        const tgx = x + (tx - x) * f;
+        const tgy = y + (ty - y) * f;
+        const tgz = z * (1 - f);
+        if (!it.cur) it.cur = { x: tgx, y: tgy, z: tgz };
+        const ease = 0.05 + (it.order % 4) * 0.012;
+        it.cur.x += (tgx - it.cur.x) * ease;
+        it.cur.y += (tgy - it.cur.y) * ease;
+        it.cur.z += (tgz - it.cur.z) * ease;
+        x = it.cur.x;
+        y = it.cur.y;
+        z = it.cur.z;
+        size = 14;
+      }
+
+      if (te >= 0) {
+        x *= collapse;
+        y *= collapse;
+        z *= collapse;
+      }
+      const p = P(x, y, C + z);
+      if (!p) continue;
+      const orange = it.eaten || (it.algo && el > 1500 + it.order * 10);
+      drawn.push({ p, it, size, orange, depth: p.z });
+    }
+
+    // Hilo fino que une tus 14 (las que quedan)
+    const mine = drawn.filter((d) => !d.it.algo && !d.it.eaten).sort((a, b) => a.it.order - b.it.order);
+    if (mine.length > 2 && el > 3200) {
+      ctx.strokeStyle = `rgba(242, 239, 233, ${0.18 * fog})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      mine.forEach((d, i) => (i ? ctx.lineTo(d.p.x, d.p.y) : ctx.moveTo(d.p.x, d.p.y)));
+      ctx.closePath();
+      ctx.stroke();
+    }
+    // La que está cayendo, atada al remolino
+    if (st.victim && st.victim.pull > 0) {
+      const v = drawn.find((d) => d.it === st.victim);
+      if (v) {
+        ctx.strokeStyle = `rgba(255, 90, 54, ${0.6 * st.victim.pull * fog})`;
+        ctx.beginPath();
+        ctx.moveTo(v.p.x, v.p.y);
+        ctx.lineTo(center.x, center.y);
         ctx.stroke();
       }
-      return q;
-    };
-
-    const X = 950;
-    const FY = 330;
-    const CY = -650;
-    const z0 = zc - 300;
-    const z1 = zc + 1150;
-    ctx.lineWidth = 1;
-
-    // La tele: girada tres cuartos para que se vea su volumen
-    const mid = zc + 700;
-    const ang = 0.38 + Math.sin(now * 0.00025) * 0.03;
-    const ca = Math.cos(ang);
-    const sa = Math.sin(ang);
-    const tw = (v) => [v[0] * ca - v[2] * sa, v[1], mid + v[0] * sa + v[2] * ca];
-    const LT = (a2, b2, k, col) => L(tw(a2), tw(b2), k, col);
-    const PT = (v) => { const w = tw(v); return P(w[0], w[1], w[2]); };
-    const tx = 320;
-    const ty = 230;
-    const fz = -150;
-    const bz = 150;
-    const on = seg(0.72, 0.9);
-
-    // La única luz es la pantalla: parpadea con ella y cae con la distancia
-    const flick = on * (0.82 + 0.18 * Math.random() * (Math.sin(now * 0.013) > 0.6 ? 1 : 0.3));
-    const LP = tw([-60, 0, fz - 40]);
-    const lit = (v) => {
-      const dx = v[0] - LP[0];
-      const dy = v[1] - LP[1];
-      const dz = v[2] - LP[2];
-      return 1 / (1 + (dx * dx + dy * dy + dz * dz) / (430 * 430));
-    };
-    // Línea iluminada: casi invisible lejos de la tele
-    // En tramos: cada trozo recibe su propia luz y la línea se apaga hacia la oscuridad
-    const LL = (a2, b2, k, base) => {
-      const n2 = 8;
-      for (let j = 0; j < n2 && j / n2 < k; j++) {
-        const t0 = j / n2;
-        const t1 = Math.min(k, (j + 1) / n2);
-        const pA = [0, 1, 2].map((d) => a2[d] + (b2[d] - a2[d]) * t0);
-        const pB = [0, 1, 2].map((d) => a2[d] + (b2[d] - a2[d]) * t1);
-        const l = lit([(pA[0] + pB[0]) / 2, (pA[1] + pB[1]) / 2, (pA[2] + pB[2]) / 2]);
-        L(pA, pB, 1, B(Math.min(0.85, base * (0.01 + l * l * 2.2 * (0.2 + flick)))));
-      }
-    };
-
-    // Todo lo demás se hunde en negro alrededor de la tele
-    const lpP = P(LP[0], LP[1], LP[2]);
-    if (lpP) {
-      const R = Math.max(vw, vh);
-      const dark = ctx.createRadialGradient(lpP.x, lpP.y, R * 0.08, lpP.x, lpP.y, R * 0.8);
-      dark.addColorStop(0, 'rgba(6, 6, 7, 0)');
-      dark.addColorStop(1, `rgba(6, 6, 7, ${0.94 * bt})`);
-      ctx.fillStyle = dark;
-      ctx.fillRect(-vw, -vh, vw * 3, vh * 3);
-      ctx.fillStyle = `rgba(6, 6, 7, ${0.72 * bt})`;
-      ctx.fillRect(-vw, -vh, vw * 3, vh * 3);
     }
 
-    // Suelo de baldosas
-    let n = 0;
-    for (let x = -X; x <= X; x += 160, n++) LL([x, FY, z0], [x, FY, z1], seg(n * 0.012, 0.25 + n * 0.012), 0.5);
-    n = 0;
-    for (let z = z0; z <= z1; z += 160, n++) LL([-X, FY, z], [X, FY, z], seg(0.05 + n * 0.015, 0.3 + n * 0.015), 0.4);
-
-    // Paredes alicatadas: aristas, juntas horizontales y verticales
-    const kw = seg(0.15, 0.5);
-    LL([-X, FY, z1], [-X, CY, z1], kw, 0.7);
-    LL([X, FY, z1], [X, CY, z1], kw, 0.7);
-    LL([-X, CY, z1], [X, CY, z1], kw, 0.6);
-    LL([-X, CY, z0], [-X, CY, z1], kw, 0.5);
-    LL([X, CY, z0], [X, CY, z1], kw, 0.5);
-    const kt = seg(0.3, 0.6);
-    for (let y = FY - 90; y > CY; y -= 90) {
-      LL([-X, y, z1], [X, y, z1], kt, 0.35);
-      LL([-X, y, z0], [-X, y, z1], kt, 0.3);
-      LL([X, y, z0], [X, y, z1], kt, 0.3);
+    drawn.sort((a, b) => b.depth - a.depth);
+    for (const d of drawn) {
+      const shrink = te < 0 ? 1 : collapse;
+      const col = d.orange ? `rgba(255, 90, 54, ${0.92 * fog * shrink})` : `rgba(242, 239, 233, ${(d.it.algo ? 0.55 : 0.9) * fog * shrink})`;
+      paintShape(d.it.shape, d.size * d.p.s, d.p.x, d.p.y, d.it.rot + now * 0.0004, col, false);
     }
-    for (let x = -X + 180; x < X; x += 180) LL([x, FY, z1], [x, CY, z1], kt, 0.25);
-    for (let z = z0 + 180; z < z1; z += 180) {
-      LL([-X, FY, z], [-X, CY, z], kt, 0.2);
-      LL([X, FY, z], [X, CY, z], kt, 0.2);
-    }
-    // Zócalo
-    LL([-X, FY - 30, z0], [-X, FY - 30, z1], kt, 0.6);
-    LL([X, FY - 30, z0], [X, FY - 30, z1], kt, 0.6);
-    LL([-X, FY - 30, z1], [X, FY - 30, z1], kt, 0.6);
-
-    // Puerta cerrada en la pared derecha, con luz por debajo
-    const kd = seg(0.4, 0.65);
-    const dz0 = zc + 250;
-    const dz1 = zc + 560;
-    const dy = -260;
-    LL([X - 1, FY, dz0], [X - 1, dy, dz0], kd, 1);
-    LL([X - 1, dy, dz0], [X - 1, dy, dz1], kd, 1);
-    LL([X - 1, dy, dz1], [X - 1, FY, dz1], kd, 1);
-    LL([X - 1, -120, dz0 + 40], [X - 1, -120, dz0 + 110], kd, 0.8);
-    const u0 = P(X - 2, FY - 2, dz0 + 10);
-    const u1 = P(X - 2, FY - 2, dz1 - 10);
-    if (u0 && u1 && kd >= 1) {
-      ctx.strokeStyle = `rgba(255, 150, 110, ${(0.55 + 0.1 * Math.sin(now * 0.002)) * fog})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(u0.x, u0.y);
-      ctx.lineTo(u1.x, u1.y);
-      ctx.stroke();
-      ctx.lineWidth = 1;
-    }
-
-    // Cable de la tele serpenteando por el suelo hasta la pared
-    const kc = seg(0.45, 0.75);
-    const c0 = tw([200, FY, bz - 20]);
-    let prevC = c0;
-    for (let k = 1; k <= 24; k++) {
-      const t = k / 24;
-      const pt = [
-        c0[0] + (X - c0[0]) * t,
-        FY,
-        c0[2] + Math.sin(t * Math.PI * 2.5) * 160 + t * 200
-      ];
-      if (k === 24) pt[0] = X - 1;
-      LL(prevC, pt, kc >= t ? 1 : 0, 0.8);
-      prevC = pt;
-    }
-    LL(prevC, [X - 1, FY - 60, prevC[2]], kc >= 1 ? 1 : 0, 0.8);
-
-    // Charco de luz de la pantalla en el suelo
-    const gp = PT([0, FY, fz - 300]);
-    if (gp && on > 0) {
-      const r = 1000 * gp.s;
-      const g = ctx.createRadialGradient(gp.x, gp.y, 0, gp.x, gp.y, r);
-      g.addColorStop(0, `rgba(255, 120, 80, ${0.22 * flick * fog})`);
-      g.addColorStop(1, 'rgba(255, 120, 80, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(gp.x, gp.y, r, r * 0.3, 0, 0, TAU);
-      ctx.fill();
-    }
-
-    // Patas
-    const kl = seg(0.3, 0.5);
-    for (const [lx, lz] of [[-250, fz + 40], [250, fz + 40], [-250, bz - 40], [250, bz - 40]]) {
-      LT([lx, ty, lz], [lx * 1.12, FY, lz], kl, B(0.5));
-    }
-
-    // Cuerpo: primero se trazan las aristas; luego las caras, de la más lejana a la más cercana
-    const ke = seg(0.35, 0.7);
-    const kf = seg(0.55, 0.75);
-    const Fc = [[-tx, -ty, fz], [tx, -ty, fz], [tx, ty, fz], [-tx, ty, fz]];
-    const Bc = Fc.map((v) => [v[0] * 0.88, v[1] * 0.88, bz]);
-    if (kf <= 0) {
-      for (let k = 0; k < 4; k++) {
-        LT(Fc[k], Fc[(k + 1) % 4], ke, B(0.75));
-        LT(Bc[k], Bc[(k + 1) % 4], ke, B(0.3));
-        LT(Fc[k], Bc[k], ke, B(0.45));
-      }
-    } else {
-      const faces = [
-        Fc,
-        [Bc[1], Bc[0], Bc[3], Bc[2]],
-        [Fc[0], Fc[1], Bc[1], Bc[0]],
-        [Fc[3], Fc[2], Bc[2], Bc[3]],
-        [Fc[0], Fc[3], Bc[3], Bc[0]],
-        [Fc[1], Fc[2], Bc[2], Bc[1]]
-      ]
-        .map((f3) => {
-          const w = f3.map(tw);
-          return { w, d: w.reduce((t, v) => t + v[2], 0) / 4, front: f3 === Fc };
-        })
-        .sort((x, y) => y.d - x.d);
-      for (const face of faces) {
-        poly(face.w, `rgba(${face.front ? 30 : 22}, ${face.front ? 30 : 22}, ${face.front ? 31 : 23}, ${kf * fog})`, B(face.front ? 0.75 : 0.4));
-      }
-    }
-
-    // Antenas en V con bola en la punta
-    const ka = seg(0.55, 0.78);
-    const base = [0, -ty, 0];
-    for (const tip of [[-280, -600, 0], [250, -620, 0]]) {
-      LT(base, tip, ka, B(0.6));
-      const pt = PT(tip);
-      if (pt && ka >= 1) {
-        ctx.fillStyle = B(0.7);
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, Math.max(2, 9 * pt.s), 0, TAU);
-        ctx.fill();
-      }
-    }
-    const pb = PT(base);
-    if (pb && ka > 0) {
-      ctx.strokeStyle = B(0.5);
-      ctx.beginPath();
-      ctx.arc(pb.x, pb.y, 40 * pb.s * ka, Math.PI, TAU);
-      ctx.stroke();
-    }
-
-    // Botones (giran despacio) y rejilla del altavoz
-    const kk = seg(0.6, 0.8);
-    for (const ky of [-120, -20]) {
-      if (kk <= 0) continue;
-      const ring = [];
-      for (let k = 0; k <= 24 * kk; k++) {
-        const a3 = (k / 24) * TAU;
-        ring.push(PT([240 + Math.cos(a3) * 30, ky + Math.sin(a3) * 30, fz - 1]));
-      }
-      if (ring.some((v) => !v)) continue;
-      ctx.strokeStyle = B(0.6);
-      ctx.beginPath();
-      ring.forEach((v, k) => (k ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y)));
-      ctx.stroke();
-      const a4 = now * 0.0005 + ky;
-      LT([240, ky, fz - 1], [240 + Math.cos(a4) * 22, ky + Math.sin(a4) * 22, fz - 1], kk, B(0.6));
-    }
-    for (let y = 70; y <= 190; y += 20) LT([205, y, fz - 1], [275, y, fz - 1], kk, B(0.3));
-
-    // Pantalla
-    const S = [[-280, -190, fz - 2], [160, -190, fz - 2], [160, 190, fz - 2], [-280, 190, fz - 2]];
-    const q = poly(S.map(tw), null, ke > 0.5 ? B(0.6) : null);
-    if (q && on > 0) {
-    const num = reduceMotion ? 86 : Math.min(86, Math.max(0, (el - 2400) / 1300) * 86);
-    paintScreen(on, num, now);
-    ctx.save();
-    ctx.beginPath();
-    q.forEach((v, k) => (k ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y)));
-    ctx.closePath();
-    ctx.clip();
-    const W = tvCanvas.width;
-    const H = tvCanvas.height;
-    ctx.globalAlpha = fog * (0.93 + Math.random() * 0.07);
-    // Afín a partir de tres esquinas: aproximación suficiente con este giro
-    ctx.transform((q[1].x - q[0].x) / W, (q[1].y - q[0].y) / W, (q[3].x - q[0].x) / H, (q[3].y - q[0].y) / H, q[0].x, q[0].y);
-    ctx.drawImage(tvCanvas, 0, 0);
-    ctx.restore();
-    ctx.globalAlpha = 1;
-    }
-
-    // Resplandor de la pantalla: la luz que lo baña todo
-    const sc = PT([-60, 0, fz - 2]);
-    if (sc && on > 0) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const r = 520 * sc.s;
-      const g = ctx.createRadialGradient(sc.x, sc.y, r * 0.1, sc.x, sc.y, r);
-      g.addColorStop(0, `rgba(255, 140, 100, ${0.16 * flick * fog})`);
-      g.addColorStop(1, 'rgba(255, 140, 100, 0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(sc.x - r, sc.y - r, r * 2, r * 2);
-      ctx.restore();
-
-      // Polvo suspendido, solo visible dentro del haz
-      for (let k = 0; k < 40; k++) {
-        const ph = k * 12.9898;
-        const v = tw([
-          -60 + Math.sin(ph) * 260 + Math.sin(now * 0.0002 + ph) * 30,
-          Math.cos(ph * 1.7) * 160 + Math.sin(now * 0.00015 + ph) * 40,
-          fz - 80 - ((ph * 37 + now * 0.01) % 500)
-        ]);
-        const p = P(v[0], v[1], v[2]);
-        if (!p) continue;
-        ctx.fillStyle = `rgba(255, 210, 190, ${0.5 * lit(v) * flick * fog})`;
-        ctx.fillRect(p.x, p.y, Math.max(1, 2 * p.s), Math.max(1, 2 * p.s));
-      }
-    }
-
-    // Bombilla apagada colgando del techo, balanceándose
-    const kb = seg(0.5, 0.8);
-    const sw = Math.sin(now * 0.0009) * 40;
-    const top = [0, CY, zc + 350];
-    const bulb = [sw, -380, zc + 350];
-    LL(top, bulb, kb, 1.2);
-    const pbulb = P(bulb[0], bulb[1] + 26, bulb[2]);
-    if (pbulb && kb >= 1) {
-      ctx.fillStyle = `rgba(12, 12, 13, ${fog})`;
-      ctx.strokeStyle = B(Math.min(0.9, 0.2 + lit(bulb) * 1.4 * flick));
-      ctx.beginPath();
-      ctx.ellipse(pbulb.x, pbulb.y, 20 * pbulb.s, 26 * pbulb.s, 0, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillRect(pbulb.x - 9 * pbulb.s, pbulb.y - 38 * pbulb.s, 18 * pbulb.s, 14 * pbulb.s);
-      ctx.strokeRect(pbulb.x - 9 * pbulb.s, pbulb.y - 38 * pbulb.s, 18 * pbulb.s, 14 * pbulb.s);
-    }
-
   }
 
   // Un mundo distinto por año. P proyecta (x, y, z relativo a la cámara).
@@ -1516,8 +1350,8 @@
         ctx.fillStyle = (it.hot ? A + 0.6 * fog : B + 0.16 * fog) + ')';
         ctx.fillRect(q.x - w / 2, q.y - h / 2, w, h);
       }
-    } else if (c.world === 'tv') {
-      drawTV(zc, P, now, fog);
+    } else if (c.world === 'sphere') {
+      drawSphere(c, zc, P, now, fog);
     } else if (c.world === 'vortex') {
       // 223 vídeos en un día: un remolino que te traga, ya pixelado
       const grid = 6;
@@ -1568,13 +1402,14 @@
     const aNow = (DATA[i0].algo + (DATA[Math.min(i0 + 1, DATA.length - 2)].algo - DATA[i0].algo) * (fz - i0)) / 100;
     room.ctrl = clamp01(1 - ((aNow - 0.58) / 0.28) * 0.85);
     // Sentado frente a la tele, la cámara se calma
-    const drift = reduceMotion ? 0 : (1 - room.ctrl) * (room.verdictAt ? 0.3 : 1);
+    const drift = reduceMotion || room.verdictAt ? 0 : 1 - room.ctrl;
     const dYaw = Math.sin(now * 0.00031) * 0.26 + Math.sin(now * 0.00077) * 0.06;
     const dPitch = Math.cos(now * 0.00023) * 0.13;
     const baseYaw = gyroLook ? gyroYaw : (pointer.tx / vw - 0.5) * 0.6;
     const basePitch = gyroLook ? gyroPitch : (pointer.ty / vh - 0.5) * 0.4;
-    room.tyaw = baseYaw * room.ctrl + dYaw * drift;
-    room.tpitch = basePitch * room.ctrl + dPitch * drift;
+    // En el veredicto la cámara se para: lo único que mueves son tus 14
+    room.tyaw = room.verdictAt ? 0 : baseYaw * room.ctrl + dYaw * drift;
+    room.tpitch = room.verdictAt ? 0 : basePitch * room.ctrl + dPitch * drift;
     const roll = Math.sin(now * 0.00033) * 0.05 * drift;
     if (audio && audio.filter && soundOn) {
       const t = audio.ctx.currentTime;
@@ -1983,8 +1818,32 @@
     noiseGain.connect(master);
     noise.start();
 
+    // Remolino del veredicto: zumbido grave y tono de tensión, en silencio hasta usarse
+    const vFilter = a.createBiquadFilter();
+    vFilter.type = 'lowpass';
+    vFilter.frequency.value = 150;
+    vFilter.connect(master);
+    const vGain = a.createGain();
+    vGain.gain.value = 0;
+    vGain.connect(vFilter);
+    for (const f of [55, 55.7]) {
+      const o = a.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      o.connect(vGain);
+      o.start();
+    }
+    const tOsc = a.createOscillator();
+    tOsc.type = 'sine';
+    tOsc.frequency.value = 180;
+    const tGain = a.createGain();
+    tGain.gain.value = 0;
+    tOsc.connect(tGain);
+    tGain.connect(master);
+    tOsc.start();
+
     // filter y noiseGain se exponen para que la sala los tense año a año
-    return { ctx: a, master, chimeBus, filter, noiseGain };
+    return { ctx: a, master, chimeBus, filter, noiseGain, vFilter, vGain, tOsc, tGain };
   }
 
   function chime(freq) {
@@ -2169,6 +2028,8 @@
 
   window.addEventListener('pointermove', (e) => {
     if (!roomMode || !roomDrag) return;
+    // En el veredicto, arrastrar mueve tus 14, no la cámara
+    if (room.verdictAt) return;
     const dy = roomDrag.y - e.clientY;
     room.tz = Math.min(ROOM_MAX_Z, Math.max(0, room.tz + dy * 2.2));
     room.lastInput = performance.now();

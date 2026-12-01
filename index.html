@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Alvaro Puertolas — La batalla por mi atención</title>
   <!-- El nombre tiene que coincidir con el del archivo: style.css -->
-  <link rel="stylesheet" href="style.css?v=20261126u">
+  <link rel="stylesheet" href="style.css?v=20261201m">
   <noscript>
     <style>
       body.is-intro { overflow: auto; }
@@ -95,13 +95,22 @@
       </div>
     </article>
     <section class="verdict" id="verdict" aria-live="polite">
-      <p class="sr-only">Veredicto 2025: el 86 % de lo que vi no lo elegí yo.</p>
-      <dl class="verdict__foot">
-        <dt>vídeos que no busqué, 2023—25</dt><dd>≈ 29.300</dd>
-        <dt>lo que elegí yo</dt><dd>14 %</dd>
-        <dt>vídeos por búsqueda, 2025</dt><dd>5,6</dd>
-      </dl>
-      <p class="verdict__ask">¿Y tú, cuántos eliges?</p>
+      <div class="verdict__head">
+        <p class="verdict__kicker">Veredicto · 2025</p>
+        <p class="verdict__num"><span id="verdictNum">0</span><small>%</small></p>
+        <p class="verdict__line">de lo que vi no lo elegí yo.</p>
+      </div>
+      <div class="verdict__bottom">
+        <dl class="verdict__foot">
+          <dt>vídeos que no busqué, 2023—25</dt><dd>≈ 29.300</dd>
+          <dt>vídeos por búsqueda, 2025</dt><dd>5,6</dd>
+        </dl>
+        <p class="verdict__hint">si te quedas quieto, el algoritmo elige por ti</p>
+        <p class="verdict__ask">¿Y tú, cuántos eliges?</p>
+      </div>
+      <div class="autoplay" aria-live="assertive">
+        <p class="autoplay__line">El algoritmo elige por ti.</p>
+      </div>
     </section>
     <div class="room__tele" aria-hidden="true">
       <span id="teleZ">PROFUNDIDAD 0000</span>
@@ -112,6 +121,6 @@
     <p class="room__hint room__hint--touch">arrastra para mirar y avanzar</p>
   </div>
 
-  <script src="script.js?v=20261126u"></script>
+  <script src="script.js?v=20261201m"></script>
 </body>
 </html>

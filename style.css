@@ -803,25 +803,84 @@ body.room-mode .hud {
 
 .verdict {
   position: absolute;
-  left: calc(clamp(20px, 3.5vw, 48px) + env(safe-area-inset-left, 0px));
-  right: calc(clamp(20px, 3.5vw, 48px) + env(safe-area-inset-right, 0px));
-  bottom: calc(clamp(22px, 4vh, 40px) + env(safe-area-inset-bottom, 0px));
+  inset: 0;
   z-index: 1;
+  padding:
+    calc(clamp(90px, 15vh, 140px) + env(safe-area-inset-top, 0px))
+    calc(clamp(20px, 3.5vw, 48px) + env(safe-area-inset-right, 0px))
+    calc(clamp(22px, 4vh, 40px) + env(safe-area-inset-bottom, 0px))
+    calc(clamp(20px, 3.5vw, 48px) + env(safe-area-inset-left, 0px));
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  flex-direction: column;
   justify-content: space-between;
-  gap: 16px 40px;
   pointer-events: none;
+}
+
+.verdict__head,
+.verdict__bottom {
   opacity: 0;
   transform: translateY(10px);
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
-.verdict.is-on {
+.verdict.is-on .verdict__head {
   opacity: 1;
   transform: none;
-  transition: opacity 0.9s ease 3.4s, transform 0.9s ease 3.4s;
+  transition: opacity 0.9s ease 2.6s, transform 0.9s ease 2.6s;
+}
+
+.verdict.is-on .verdict__bottom {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.9s ease 3.8s, transform 0.9s ease 3.8s;
+}
+
+.verdict__kicker,
+.verdict__hint {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.verdict__kicker {
+  color: var(--accent);
+}
+
+.verdict__hint {
+  color: var(--dim);
+  align-self: flex-end;
+}
+
+.verdict__num {
+  margin: 4px 0 0;
+  font-size: clamp(4.5rem, 11vw, 10rem);
+  line-height: 0.85;
+  letter-spacing: -0.07em;
+}
+
+.verdict__num small {
+  font-size: 0.35em;
+  letter-spacing: 0;
+  color: var(--accent);
+}
+
+.verdict__line {
+  margin: 10px 0 0;
+  max-width: 13ch;
+  font-family: "Kuronuri 100", var(--serif);
+  font-style: italic;
+  font-size: clamp(1.3rem, 2.6vw, 2.2rem);
+  line-height: 1.05;
+}
+
+.verdict__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 40px;
 }
 
 .verdict__foot {
@@ -874,4 +933,54 @@ body.room-mode .hud {
 /* Lo que sirve el algoritmo ya llega algo degradado */
 .question em:last-of-type {
   font-family: "Kuronuri 50", var(--serif);
+}
+
+/* Al 100 %: el naranja nace del centro del remolino y cubre la pantalla */
+.autoplay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--accent);
+  color: var(--bg);
+  clip-path: circle(0% at 50% 50%);
+  transition: clip-path 0.4s ease;
+}
+
+.verdict.is-auto .autoplay {
+  clip-path: circle(75% at 50% 50%);
+  transition: clip-path 1s cubic-bezier(0.7, 0, 0.15, 1);
+}
+
+.verdict.is-auto .verdict__head,
+.verdict.is-auto .verdict__bottom {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.autoplay__line {
+  margin: 0;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  font-family: "Kuronuri 100", var(--serif);
+  font-style: italic;
+  font-size: clamp(2rem, 5vw, 4.4rem);
+  line-height: 1;
+}
+
+.verdict.is-auto .autoplay__line {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.8s ease 0.7s, transform 1.6s ease 0.7s;
+}
+
+/* Mientras el naranja lo cubre todo, fuera los controles de la sala */
+.room:has(.verdict.is-auto) .room__bar,
+.room:has(.verdict.is-auto) .room__years {
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
