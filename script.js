@@ -1129,8 +1129,8 @@
     const dtS = Math.min(100, now - (st.lastT || now));
     st.lastT = now;
     if (st.victim) {
-      // Tiempo real, no fotogramas: una forma cada ~3,5 s con el cursor quieto
-      st.victim.pull = Math.max(0, Math.min(1, (st.victim.pull || 0) + (idle ? dtS / 3300 : -dtS / 400)));
+      // Tiempo real, no fotogramas: una forma cada ~2 s con el cursor quieto
+      st.victim.pull = Math.max(0, Math.min(1, (st.victim.pull || 0) + (idle ? dtS / 1800 : -dtS / 400)));
       if (st.victim.pull >= 1) {
         st.victim.eaten = true;
         st.eaten++;
