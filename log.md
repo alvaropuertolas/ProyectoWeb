@@ -29,6 +29,11 @@ Reglas:
 
 ---
 
+## 2026-12-12 — Remolino más grande
+- **Cambios:** en el veredicto, las 86 naranjas tienen el mismo tamaño que las blancas (antes se encogían al hundirse) y el remolino gira en un radio de 110–240 en lugar de 40–95; el resplandor de detrás crece en proporción.
+- **Motivo:** la profesora lo veía pequeño y poco vistoso.
+- **Verificación:** Safari escritorio: el remolino ocupa el centro de la pantalla con formas del mismo tamaño que las blancas; sin errores en consola.
+
 ## 2026-12-01 — Absorción cada 2 s
 - **Cambios:** el remolino traga una forma cada ~2 s (antes ~3,5 s; se probó 3 s).
 - **Motivo:** petición del usuario, para probar un ritmo más rápido.

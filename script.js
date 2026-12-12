@@ -1151,7 +1151,7 @@
 
     // Resplandor del remolino: crece con cada una que se traga
     if (drain > 0) {
-      const r = (260 + st.eaten * 14) * center.s;
+      const r = (380 + st.eaten * 14) * center.s;
       const g = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, r);
       g.addColorStop(0, `rgba(255, 90, 54, ${(0.16 + st.eaten * 0.012) * drain * fog})`);
       g.addColorStop(1, 'rgba(255, 90, 54, 0)');
@@ -1161,7 +1161,8 @@
 
     const vortex = (it, sx, sz, d) => {
       const k = it.k;
-      const core = 40 + (k % 6) * 11;
+      // Remolino ancho (radio 110–240): se ve como un torbellino, no como un punto
+      const core = 110 + (k % 6) * 26;
       const r = R + (core - R) * d;
       const spin = d * (now * 0.0021 * (1 + (k % 3) * 0.35) + it.phase);
       return [
@@ -1203,7 +1204,7 @@
         const d = it.eaten ? 1 : smooth((el - 2600 - it.order * 14) / 2200);
         if (d > 0) {
           [x, y, z] = vortex(it, sx, sz, d);
-          size = 13 - d * 5;
+          size = 14; // mismo tamaño que las blancas
         }
       } else {
         // Las tuyas: un anillo alrededor del cursor, con retraso de muelle
