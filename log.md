@@ -29,6 +29,11 @@ Reglas:
 
 ---
 
+## 2026-12-15 — La "p" del titular ya no sale recortada al abrir
+- **Cambios:** la caja del titular se amplía (padding arriba, abajo y a la izquierda) y se compensa con márgenes negativos, para que la cola de la "p" y los remates de la cursiva queden dentro sin mover el texto.
+- **Motivo:** con interlineado 0,9 la cola de la "p" de "por" sobresalía de la caja; durante el fundido de entrada de la portada Safari la pinta en una capa del tamaño de la caja y la recortaba en plano. Se arreglaba sola al cambiar de pantalla o al rato, cuando Safari volvía a pintar.
+- **Verificación:** medido en Safari: antes la caja acababa en 390 px y el texto en 406; ahora la caja va de 175 a 422 px y el texto sigue en 180–406 px, con el pie en el mismo sitio.
+
 ## 2026-12-15 — Titular de portada sin cortes y título de la pestaña
 - **Cambios:** el tamaño del titular "La batalla por mi atención." también se limita al ancho de su caja (`min(10.5vw, 13.5cqi)`, con `container-type` en la portada) y lleva margen derecho para la cursiva. La pestaña se llama "La batalla por mi atención" (sin el nombre).
 - **Motivo:** mientras Kuronuri carga se ve Georgia, más ancha, y a 375 px y 320 px la línea "por mi atención." se salía y se cortaba; el usuario lo veía "a veces". El nombre en la pestaña chocaba al ver los datos de otra persona.

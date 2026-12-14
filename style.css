@@ -107,8 +107,12 @@ h1 {
   font-weight: 400;
   line-height: 0.9;
   letter-spacing: -0.03em;
-  /* La cursiva sobresale a la derecha */
-  padding-right: 0.08em;
+  /* Con interlineado 0.9 y cursiva, la cola de la "p" y los remates sobresalen de la
+     caja. Durante el fundido de la portada Safari pinta en una capa del tamaño de la
+     caja y recortaba la "p": se amplía la caja y se compensa con márgenes negativos
+     para que el texto quede en el mismo sitio. */
+  padding: 0.2em 0.08em 0.3em 0.15em;
+  margin: -0.2em 0 -0.3em -0.15em;
 }
 
 .panel--cover .panel-inner {
