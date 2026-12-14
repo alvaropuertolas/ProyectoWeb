@@ -74,7 +74,7 @@
   // cada búsqueda. 2019–2022 no tienen historial: se reconstruyen con la tendencia
   // de 2023–2025 (est: true). 2023 solo tiene búsquedas desde julio: se anualizan.
   // world = qué se ve en el espacio 3D de ese año.
-  const DATA = [
+  let DATA = [
     { year: 2019, level: 0, est: true, algo: 58, world: 'search', beat: 'Buscaba yo. La pantalla obedecía.',
       stats: [['vídeos', 6800, '≈'], ['búsquedas', 4250, '≈'], ['vídeos por búsqueda', 1.6, '≈']] },
     { year: 2020, level: 0, est: true, algo: 66, world: 'orbit', beat: 'Encerrado en casa, dejé que eligiera ella.',
@@ -93,11 +93,16 @@
     { year: 'fin', verdict: true, algo: 86, world: 'sphere' }
   ];
   // Reproducciones por hora del día (00–23), normalizadas: el reloj de 2021
-  const HOURS = [0.44, 0.41, 0.32, 0.13, 0.03, 0.01, 0, 0.01, 0.04, 0.04, 0.05, 0.15,
+  let HOURS = [0.44, 0.41, 0.32, 0.13, 0.03, 0.01, 0, 0.01, 0.04, 0.04, 0.05, 0.15,
     0.39, 0.7, 0.91, 0.82, 0.84, 0.81, 0.78, 0.88, 0.93, 1, 0.77, 0.66];
-  const YEARS = DATA.map((d) => d.year);
   const CHAPTER_GAP = 900;
-  const ROOM_MAX_Z = CHAPTER_GAP * (YEARS.length - 1);
+  let ROOM_MAX_Z = CHAPTER_GAP * (DATA.length - 1);
+  // Lo que cambia si el visitante carga su propio Takeout
+  let NAME = 'alvaropuertolas';
+  let EVENTS = 60850;
+  let ALGO_MIN = 58;
+  let ALGO_MAX = 86;
+  const verdictAlgo = () => DATA[DATA.length - 1].algo;
   const room = {
     pts: [],
     chapters: [],
@@ -142,8 +147,8 @@
 
   // Vuelve a formar el nombre con las manchas, como al cargar la web
   function replayIntro() {
-    if (reduceMotion) return;
     window.scrollTo({ top: 0, behavior: 'auto' });
+    if (reduceMotion) return;
     lastScroll = 0;
     smoothP = 0;
     document.body.classList.add('is-intro');
@@ -382,13 +387,20 @@
     if (!o) return false;
 
     // El nombre ya no es el titular: la entrada lo dibuja grande por su cuenta (firma)
-    const size = Math.min(vw * 0.13, 240);
+    let size = Math.min(vw * 0.13, 240);
     o.font = `400 ${size}px Helvetica, "Helvetica Neue", Arial, sans-serif`;
     if ('letterSpacing' in o) o.letterSpacing = `${-0.07 * size}px`;
+    // Un nombre largo se encoge hasta caber en el 90 % del ancho
+    const fit = (vw * 0.9) / Math.max(1, o.measureText(NAME).width);
+    if (fit < 1) {
+      size *= fit;
+      o.font = `400 ${size}px Helvetica, "Helvetica Neue", Arial, sans-serif`;
+      if ('letterSpacing' in o) o.letterSpacing = `${-0.07 * size}px`;
+    }
     o.textBaseline = 'middle';
     o.textAlign = 'center';
     o.fillStyle = '#fff';
-    o.fillText('alvaropuertolas', vw / 2, vh / 2);
+    o.fillText(NAME, vw / 2, vh / 2);
 
     let data;
     try {
@@ -767,9 +779,9 @@
         // 223: los vídeos de su peor día
         for (let k = 0; k < n(223, 120); k++) c.items.push({ a: rnd(0, TAU), r: rnd(60, 560), dz: rnd(-300, 300), sp: rnd(0.6, 1.4) });
       } else if (c.world === 'sphere') {
-        // Fibonacci: 100 puntos repartidos por igual; 86 al azar son del algoritmo
+        // Fibonacci: 100 puntos repartidos por igual; tantos como el % del algoritmo son suyos
         const ids = Array.from({ length: 100 }, (_, k) => k).sort(() => Math.random() - 0.5);
-        const algoSet = new Set(ids.slice(0, 86));
+        const algoSet = new Set(ids.slice(0, verdictAlgo()));
         let oa = 0;
         let om = 0;
         for (let k = 0; k < 100; k++) {
@@ -899,7 +911,7 @@
       verdictEl.classList.remove('is-auto');
     }
     room.verdictAt = d.verdict ? performance.now() : 0;
-    // Las 86 se hunden: un barrido grave; luego el número
+    // Las del algoritmo se hunden: un barrido grave; luego el número
     if (d.verdict) {
       const room0 = room.verdictAt;
       for (const it of room.chapters[i].items) {
@@ -912,7 +924,7 @@
       setTimeout(() => {
         if (room.verdictAt !== room0) return;
         blip(320, 2.4, 'sine', 0.06, 55);
-        countUp(verdictEl.querySelector('#verdictNum'), 86, '', '');
+        countUp(verdictEl.querySelector('#verdictNum'), verdictAlgo(), '', '');
       }, reduceMotion ? 0 : 2600);
     }
     if (d.verdict) return;
@@ -933,7 +945,8 @@
         const dd = document.createElement('dd');
         dt.textContent = label;
         stats.append(dt, dd);
-        countUp(dd, value, pre ? pre + ' ' : '', suf, label === 'vídeos por búsqueda');
+        if (value == null) dd.textContent = '—';
+        else countUp(dd, value, pre ? pre + ' ' : '', suf, label === 'vídeos por búsqueda');
       }
 
       cardEl.querySelector('#splitAlgo').style.width = '0%';
@@ -1099,7 +1112,7 @@
     }, reduceMotion ? 0 : 1500);
   }
 
-  // Veredicto: 100 manchas en esfera, una por cada 1 %. Las 86 del algoritmo se
+  // Veredicto: 100 manchas en esfera, una por cada 1 %. Las del algoritmo se
   // hunden en un remolino; las 14 claras siguen al cursor. Si el cursor se queda
   // quieto, el remolino se traga las claras una a una y el número sube.
   function drawSphere(c, zc, P, now, fog) {
@@ -1112,19 +1125,20 @@
     const srot = Math.sin(rot);
     const center = P(0, 0, C);
     if (!center) return;
-    const st = room.sphere || (room.sphere = { eaten: 0, victim: null, shown: 86 });
+    const base = verdictAlgo();
+    const st = room.sphere || (room.sphere = { eaten: 0, victim: null, shown: base });
 
     // Dónde está el cursor a la profundidad de la esfera
     // Sin cursor todavía (móvil sin tocar), tus 14 esperan debajo del remolino
     const px = pointer.seen ? pointer.tx : center.x;
-    const py = pointer.seen ? pointer.ty : center.y + Math.min(vh * 0.28, 260);
+    const py = pointer.seen ? pointer.ty : center.y + Math.min(vh * 0.18, 220);
     const cxW = (px - center.x) / center.s;
     const cyW = (py - center.y) / center.s;
 
     const drain = smooth((el - 2600) / 2600);
 
     // Quieto más de 1,5 s: el remolino elige una víctima y tira de ella
-    const idle = now - (room.lastMove || 0) > 1500 && el > 5200;
+    const idle = now - (room.lastMove || 0) > 1500 && el > 5200 && !document.body.classList.contains('mydata-open');
     if (idle && !st.victim) st.victim = c.items.find((it) => !it.algo && !it.eaten) || null;
     const dtS = Math.min(100, now - (st.lastT || now));
     st.lastT = now;
@@ -1136,12 +1150,12 @@
         st.eaten++;
         st.victim = null;
         blip(180, 0.5, 'sine', 0.06, 70);
-        if (st.eaten >= 14) startAutoplay(st, now);
+        if (st.eaten >= 100 - base) startAutoplay(st, now);
       } else if (st.victim.pull <= 0) {
         st.victim = null;
       }
     }
-    const algoPct = 86 + st.eaten;
+    const algoPct = base + st.eaten;
     vortexSound(drain * (st.endAt ? clamp01(1 - (now - st.endAt) / 1100) : 1), st.eaten, st.victim ? st.victim.pull : 0);
     if (st.shown !== algoPct && el > 4000) {
       st.shown = algoPct;
@@ -1442,7 +1456,7 @@
     const fz = Math.min(DATA.length - 2, room.z / CHAPTER_GAP);
     const i0 = Math.floor(fz);
     const aNow = (DATA[i0].algo + (DATA[Math.min(i0 + 1, DATA.length - 2)].algo - DATA[i0].algo) * (fz - i0)) / 100;
-    room.ctrl = clamp01(1 - ((aNow - 0.58) / 0.28) * 0.85);
+    room.ctrl = clamp01(1 - ((aNow * 100 - ALGO_MIN) / Math.max(1, ALGO_MAX - ALGO_MIN)) * 0.85);
     // Sentado frente a la tele, la cámara se calma
     const drift = reduceMotion || room.verdictAt ? 0 : 1 - room.ctrl;
     const dYaw = Math.sin(now * 0.00031) * 0.26 + Math.sin(now * 0.00077) * 0.06;
@@ -1757,7 +1771,7 @@
       : 'OBSERVANDO';
     const pi = Math.min(2, Math.round(smoothP * 2));
     // Los registros se cargan durante la entrada
-    const loaded = intro.active ? Math.round(60850 * smooth((now - intro.start) / INTRO_END)) : 60850;
+    const loaded = intro.active ? Math.round(EVENTS * smooth((now - intro.start) / INTRO_END)) : EVENTS;
     const key = status + pi + loaded + Math.round(gx * 10) + Math.round(gy * 10);
     hud.ticks.style.setProperty('--p', smoothP.toFixed(3));
     if (key === hud.last) return;
@@ -2047,13 +2061,74 @@
 
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && roomMode) exitRoom();
+    if (e.key !== 'Escape') return;
+    if (mdOpen()) closeMyData();
+    else if (roomMode) exitRoom();
   });
+
+  // Imán por pantalla en ordenador: al dejar de desplazarse, la página se coloca en
+  // la pantalla más cercana con un scroll suave (sin scroll-snap, ver style.css)
+  if (!window.matchMedia('(pointer: coarse)').matches) {
+    let snapTimer = 0;
+    window.addEventListener('scroll', () => {
+      clearTimeout(snapTimer);
+      snapTimer = setTimeout(() => {
+        if (roomMode || document.body.classList.contains('is-intro') || mdOpen()) return;
+        const y = window.scrollY;
+        let best = 0;
+        let dist = Infinity;
+        for (const panel of document.querySelectorAll('main > .panel')) {
+          const d = Math.abs(panel.offsetTop - y);
+          if (d < dist) {
+            dist = d;
+            best = panel.offsetTop;
+          }
+        }
+        if (dist > 2) window.scrollTo({ top: best, behavior: reduceMotion ? 'auto' : 'smooth' });
+      }, 160);
+    }, { passive: true });
+  }
+
+  // Bloqueo de scroll sin tocar overflow (ver style.css: fallo de Safari con la inercia)
+  const scrollLocked = () => roomMode || mdOpen() || document.body.classList.contains('is-intro');
+  const inPanel = (e) => {
+    const box = mydata && mydata.querySelector('.mydata__panel');
+    return !!box && box.scrollHeight > box.clientHeight + 1 && e.target instanceof Node && box.contains(e.target);
+  };
+  const SCROLL_KEYS = new Set([' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End']);
+
+  window.addEventListener(
+    'wheel',
+    (e) => {
+      if (scrollLocked() && !roomMode && !inPanel(e)) e.preventDefault();
+    },
+    { passive: false }
+  );
+  window.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches && e.touches.length > 1) return;
+      if (scrollLocked() && !inPanel(e)) e.preventDefault();
+    },
+    { passive: false }
+  );
+  // En captura: el botón de sonido corta la propagación de sus teclas
+  window.addEventListener('keydown', (e) => {
+    if (!scrollLocked() || !SCROLL_KEYS.has(e.key) || inPanel(e)) return;
+    // El espacio sigue pulsando botones y enlaces
+    if (e.key === ' ' && e.target.closest && e.target.closest('button, a, input, label')) return;
+    e.preventDefault();
+  }, true);
 
   window.addEventListener(
     'wheel',
     (e) => {
       if (!roomMode) return;
+      // Con el panel abierto la sala no se mueve; la página tampoco, salvo el panel
+      if (mdOpen()) {
+        if (!inPanel(e)) e.preventDefault();
+        return;
+      }
       e.preventDefault();
       room.tz = Math.min(ROOM_MAX_Z, Math.max(0, room.tz + e.deltaY * 1.2));
       room.lastInput = performance.now();
@@ -2063,7 +2138,7 @@
   );
 
   window.addEventListener('pointerdown', (e) => {
-    if (!roomMode) return;
+    if (!roomMode || mdOpen()) return;
     roomDrag = { x: e.clientX, y: e.clientY };
     if (e.pointerType !== 'mouse') touchLookUntil = performance.now() + 1500;
   });
@@ -2095,6 +2170,252 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(setup, 200);
   });
+
+  /* ——— Prueba con tus datos: Takeout del visitante, leído en su navegador ——— */
+  const WORLDS = ['search', 'orbit', 'clock', 'feed', 'chain', 'tunnel', 'vortex'];
+  const mydata = document.getElementById('mydata');
+  const mdStatus = document.getElementById('mydataStatus');
+  const mdOpen = () => document.body.classList.contains('mydata-open');
+  let pendingProfile = null;
+
+  // Sale de la sala con calma, cambia los datos y vuelve a empezar con su nombre
+  function startWithProfile() {
+    if (!pendingProfile) return;
+    const p = pendingProfile;
+    pendingProfile = null;
+    const go = document.getElementById('mydataGo');
+    if (go) go.hidden = true;
+    closeMyData();
+    room.verdictAt = 0;
+    room.sphere = null;
+    if (verdictEl) verdictEl.classList.remove('is-on', 'is-auto');
+    const auto = document.querySelector('.autoplay');
+    if (auto) auto.classList.remove('is-on');
+    if (roomMode) exitRoom();
+    applyProfile(p);
+    replayIntro();
+  }
+
+  // Del perfil de datos.js a los capítulos de la sala: mismos mundos, frases con sus cifras
+  function profileToData(p) {
+    const n = p.years.length;
+    const maxPlays = Math.max(...p.years.map((y) => y.plays));
+    const maxRec = Math.max(...p.years.map((y) => y.record));
+    const data = p.years.map((y, i) => {
+      const f = n === 1 ? 1 : i / (n - 1);
+      let beat;
+      if (y.plays === maxPlays) beat = `El año que más vi: ${fmt(Math.round(y.perDay))} vídeos al día.`;
+      else if (y.record === maxRec) beat = `${fmt(y.record)} vídeos en un solo día.`;
+      else if (i === 0 && y.searches) beat = `De cada cien vídeos, busqué ${100 - y.algo}.`;
+      // Con 95 % o más, "10 de cada diez" no es verdad: se dice el número exacto
+      else if (y.algo >= 95) beat = `Casi todos los vídeos llegaron solos: el ${y.algo} %.`;
+      else beat = `${Math.max(1, Math.round(y.algo / 10))} de cada diez vídeos llegaron solos.`;
+      return {
+        year: y.year,
+        algo: y.algo,
+        world: WORLDS[Math.round(f * 6)],
+        level: f < 0.25 ? 0 : f < 0.5 ? 20 : f < 0.8 ? 50 : 100,
+        beat,
+        stats: [['vídeos', y.plays], ['búsquedas', y.searches], ['vídeos por búsqueda', y.vps ? Math.round(y.vps * 10) / 10 : null]]
+      };
+    });
+    data.push({ year: 'fin', verdict: true, algo: p.verdict.algo, world: 'sphere' });
+    return data;
+  }
+
+  function applyProfile(p) {
+    DATA = profileToData(p);
+    HOURS = p.hours;
+    ROOM_MAX_Z = CHAPTER_GAP * (DATA.length - 1);
+    const algos = DATA.slice(0, -1).map((d) => d.algo);
+    ALGO_MIN = Math.min(...algos);
+    ALGO_MAX = Math.max(ALGO_MIN + 1, ...algos);
+    NAME = p.name;
+    EVENTS = p.totals.events;
+
+    const set = (id, t) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = t;
+    };
+    const ys = p.years;
+    set('hudName', NAME);
+    set('coverName', NAME);
+    set('samplePeriod', `${ys[0].year} — ${ys[ys.length - 1].year}`);
+    set('samplePlays', fmt(p.totals.plays));
+    set('sampleSearches', fmt(p.totals.searches));
+    const tease = document.getElementById('tease');
+    if (tease) tease.textContent = tease.dataset.text = `${fmt(p.totals.plays)} vídeos. ¿Cuántos elegí yo?`;
+    set('verdictKicker', `Veredicto · ${p.verdict.year}`);
+    set('verdictRange', `vídeos que no busqué, ${p.verdict.range}`);
+    set('verdictNotChosen', fmt(p.verdict.notChosen));
+    set('verdictVpsLabel', `vídeos por búsqueda, ${p.verdict.year}`);
+    set('verdictVps', p.verdict.vps ? p.verdict.vps.toFixed(1).replace('.', ',') : '—');
+    room.built = false;
+  }
+
+  function openMyData() {
+    if (!mydata) return;
+    mydata.hidden = false;
+    if (roomEl) roomEl.inert = true;
+    if (soundBtn) soundBtn.inert = true;
+    document.body.classList.add('mydata-open');
+    requestAnimationFrame(() => mydata.classList.add('is-on'));
+    const close = document.getElementById('mydataClose');
+    if (close) close.focus();
+  }
+
+  function closeMyData() {
+    if (!mydata) return;
+    const hadFocus = mydata.contains(document.activeElement);
+    if (roomEl) roomEl.inert = false;
+    if (soundBtn) soundBtn.inert = false;
+    if (hadFocus && roomMode) {
+      const back = document.getElementById('tryData');
+      if (back) back.focus();
+    }
+    mydata.classList.remove('is-on');
+    document.body.classList.remove('mydata-open');
+    setTimeout(() => {
+      if (!mydata.classList.contains('is-on')) mydata.hidden = true;
+    }, 400);
+  }
+
+  // Carpeta arrastrada: se recorre entera (el navegador da las entradas, no los archivos)
+  async function filesFromDrop(dt) {
+    // Todo lo de dt hay que leerlo antes del primer await: luego el navegador lo vacía
+    const fallback = [...(dt.files || [])];
+    const entries = [...(dt.items || [])].map((it) => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean);
+    if (!entries.length) return fallback;
+    const out = [];
+    // Un archivo que no se deja abrir (iCloud sin descargar, permisos…) se salta
+    const walk = async (entry) => {
+      if (entry.isFile) {
+        try {
+          out.push(await new Promise((res, rej) => entry.file(res, rej)));
+        } catch (err) {
+          // se ignora ese archivo
+        }
+        return;
+      }
+      const reader = entry.createReader();
+      let batch;
+      do {
+        try {
+          batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+        } catch (err) {
+          batch = [];
+        }
+        for (const e of batch) await walk(e);
+      } while (batch.length);
+    };
+    try {
+      for (const e of entries) await walk(e);
+    } catch (err) {
+      // Algún elemento no se deja leer (permisos, enlaces…): se usan los archivos sueltos
+      return out.length ? out : fallback;
+    }
+    return out;
+  }
+
+  async function loadFiles(files) {
+    const list = [...files];
+    if (!window.TakeoutReader || !mdStatus) return;
+    if (!list.length) {
+      mdStatus.textContent = 'No se ha podido leer lo que has soltado. Prueba con el botón «Elegir carpeta».';
+      return;
+    }
+    pendingProfile = null;
+    const goBtn = document.getElementById('mydataGo');
+    if (goBtn) goBtn.hidden = true;
+    mydata.classList.add('is-busy');
+    mdStatus.textContent = 'Leyendo tus archivos…';
+    try {
+      const touch = window.matchMedia('(pointer: coarse)').matches;
+      const p = await window.TakeoutReader.read(list, (k) => {
+        mdStatus.textContent = `Analizando tu historial… ${Math.round(k * 100)} %`;
+      }, { jsonMax: touch ? 80e6 : 400e6 });
+      if (p && p.error === 'json-size') {
+        mdStatus.textContent = 'Tu historial en formato JSON es demasiado grande para leerlo en este dispositivo. Expórtalo en HTML (se lee por partes) o pruébalo desde un ordenador.';
+        return;
+      }
+      if (p && p.error === 'dates') {
+        mdStatus.textContent = 'Tu historial está en un idioma cuyas fechas no sabemos leer. Vuelve a exportarlo en Takeout eligiendo el formato JSON (en «Varios formatos») y prueba de nuevo.';
+        return;
+      }
+      if (!p) {
+        mdStatus.textContent = 'No encontramos tu historial de YouTube en esos archivos. Elige la carpeta Takeout ya descomprimida, o los archivos de la carpeta «historial».';
+        return;
+      }
+      const ys = p.years;
+      mdStatus.textContent = `Listo: ${fmt(p.totals.plays)} vídeos de ${ys[0].year} a ${ys[ys.length - 1].year}.` +
+        (p.noSearches ? ' No hay búsquedas en tu historial: sin ellas no se puede medir qué elegiste, así que el % del algoritmo es una estimación.' : '');
+      // No se aplica todavía: cambiar los datos con la esfera en marcha la rehacía
+      // y disparaba el final. Se aplica al pulsar "Ver mi historial".
+      pendingProfile = p;
+      const go = document.getElementById('mydataGo');
+      if (go) {
+        go.hidden = false;
+        go.focus();
+      }
+    } catch (e) {
+      mdStatus.textContent = 'No se han podido leer los archivos. Prueba a elegirlos con el botón o con otro navegador.';
+    } finally {
+      mydata.classList.remove('is-busy');
+    }
+  }
+
+  if (mydata) {
+    const tryBtn = document.getElementById('tryData');
+    const drop = document.getElementById('mydataDrop');
+    const pick = document.getElementById('pick');
+
+    // Un solo botón: carpeta en ordenador; en móvil (sin selector de carpetas), archivos
+    const noDirs = window.matchMedia('(pointer: coarse)').matches || !pick || !('webkitdirectory' in pick);
+    if (noDirs && pick) {
+      pick.removeAttribute('webkitdirectory');
+      pick.removeAttribute('directory');
+      pick.accept = '.html,.htm,.json,.csv,text/html,application/json,text/csv';
+      const label = document.getElementById('pickText');
+      if (label) label.textContent = 'Elegir archivos';
+      const t = document.getElementById('mydataDropText');
+      if (t) t.textContent = 'Elige los archivos de tu carpeta «historial»';
+    }
+
+    if (tryBtn) tryBtn.addEventListener('click', openMyData);
+    const goBtn = document.getElementById('mydataGo');
+    if (goBtn) goBtn.addEventListener('click', startWithProfile);
+    document.getElementById('mydataClose').addEventListener('click', closeMyData);
+    mydata.addEventListener('click', (e) => {
+      if (e.target === mydata) closeMyData();
+    });
+    if (pick) {
+      pick.addEventListener('change', () => {
+        loadFiles(pick.files);
+        pick.value = '';
+      });
+    }
+    // Mientras el panel está abierto, soltar un archivo no debe abrirlo en la pestaña
+    window.addEventListener('dragover', (e) => {
+      if (mdOpen()) e.preventDefault();
+    });
+    window.addEventListener('drop', (e) => {
+      if (mdOpen()) e.preventDefault();
+    });
+    // Se puede soltar en cualquier parte del panel, no solo en el recuadro
+    mydata.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (drop) drop.classList.add('is-over');
+    });
+    mydata.addEventListener('dragleave', (e) => {
+      if (drop && !mydata.contains(e.relatedTarget)) drop.classList.remove('is-over');
+    });
+    mydata.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      if (drop) drop.classList.remove('is-over');
+      if (mdStatus) mdStatus.textContent = 'Leyendo tus archivos…';
+      loadFiles(await filesFromDrop(e.dataTransfer));
+    });
+  }
 
   makeFilm();
   setup();

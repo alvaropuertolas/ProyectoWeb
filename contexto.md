@@ -21,6 +21,7 @@ Página web de un proyecto académico de Elisava. Una sola página con HTML, CSS
 - `index.html`: canvas de fondo, cursor, botón de sonido, tres secciones apiladas y la sala de datos.
 - `style.css`: estilos. Diseño oscuro: fondo `#141415`, Helvetica, acento naranja `#ff5a36`, tipografía a gran escala, grano, cursor tipo lente, control de sonido y sala de datos.
 - `script.js`: motor de canvas (entrada con el nombre, ojo con mirada y parpadeo, play, parallax, sala 3D) y audio generado con Web Audio.
+- `datos.js`: lee en el navegador un Takeout de YouTube del visitante (HTML o JSON, cualquier idioma) y calcula sus datos por año; no sube nada.
 - `fonts/`: Kuronuri (serif de redacción, OFL) en subconjunto latino, niveles 0, 20, 50 y 100.
 - `README.md`: solo el título del repositorio.
 - `personalidad.md`: cómo debe trabajar el asistente.

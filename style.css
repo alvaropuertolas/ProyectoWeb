@@ -19,7 +19,6 @@
 
 html {
   background: var(--bg);
-  scroll-snap-type: y mandatory;
 }
 
 body {
@@ -33,10 +32,9 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* La entrada bloquea el scroll hasta que las manchas sueltan el nombre */
-body.is-intro {
-  overflow: hidden;
-}
+/* La entrada y la sala bloquean el scroll desde script.js, nunca con overflow:
+   en Safari, quitar y devolver la barra de scroll con inercia del trackpad en
+   marcha tumba la pestaña (fallo de WebKit en ScrollAnimationMomentum). */
 
 #grain {
   position: fixed;
@@ -210,10 +208,6 @@ h1 {
   opacity: 1;
 }
 
-body.room-mode {
-  overflow: hidden;
-}
-
 body.room-mode main {
   visibility: hidden;
 }
@@ -337,6 +331,15 @@ body.room-mode main {
 }
 
 /* Cursor propio: oculta el nativo solo cuando hay ratón */
+/* Imán por pantalla con CSS solo en pantallas táctiles. En ordenador lo hace
+   script.js: en Safari (Mac) el scroll-snap crea una animación de inercia interna
+   que, al cambiar el tamaño de la ventana o la barra de scroll, tumba la pestaña. */
+@media (pointer: coarse) {
+  html {
+    scroll-snap-type: y mandatory;
+  }
+}
+
 html.cursor-hidden,
 html.cursor-hidden * {
   cursor: none;
@@ -986,4 +989,287 @@ body.room-mode .hud {
 .room:has(.verdict.is-auto) .room__years {
   opacity: 0;
   transition: opacity 0.3s ease;
+}
+
+/* ——— Prueba con tus datos ——— */
+.verdict__end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.verdict__try {
+  pointer-events: auto;
+  padding: 10px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Invisible = no se puede pulsar ni enfocar (fuera del veredicto y en el final naranja) */
+.verdict:not(.is-on) .verdict__try,
+.verdict.is-auto .verdict__try {
+  visibility: hidden;
+}
+
+.verdict__try:hover,
+.verdict__try:focus-visible {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.verdict__try:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.mydata {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    calc(16px + env(safe-area-inset-top, 0px))
+    calc(16px + env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(16px + env(safe-area-inset-left, 0px));
+  background: rgba(10, 10, 11, 0.8);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.mydata[hidden] {
+  display: none;
+}
+
+.mydata.is-on {
+  opacity: 1;
+}
+
+/* El cursor propio queda debajo del panel: aquí vuelve el del sistema */
+html.cursor-hidden .mydata,
+html.cursor-hidden .mydata * {
+  cursor: auto;
+}
+
+html.cursor-hidden .mydata button,
+html.cursor-hidden .mydata label,
+html.cursor-hidden .mydata a {
+  cursor: pointer;
+}
+
+.mydata__panel {
+  position: relative;
+  /* Al llegar al final del panel, el scroll no pasa a la página de detrás */
+  overscroll-behavior: contain;
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 26px 26px 22px;
+  border: 1px solid rgba(242, 239, 233, 0.16);
+  background: var(--bg);
+}
+
+.mydata__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.mydata__close:hover,
+.mydata__close:focus-visible {
+  color: var(--accent);
+}
+
+.mydata__close:focus {
+  outline: none;
+}
+
+.mydata__close:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mydata__kicker,
+.mydata__steps,
+.mydata__status,
+.mydata__note,
+.mydata__btn {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+}
+
+.mydata__kicker {
+  margin: 0;
+  padding-right: 44px;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.mydata__title {
+  margin: 8px 0 18px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  line-height: 1.05;
+}
+
+.mydata__steps {
+  margin: 0 0 18px;
+  padding-left: 1.6em;
+  line-height: 1.6;
+  color: rgba(242, 239, 233, 0.8);
+}
+
+.mydata__steps li + li {
+  margin-top: 6px;
+}
+
+.mydata__steps li::marker {
+  color: var(--accent);
+}
+
+.mydata__steps a {
+  color: var(--accent);
+}
+
+.mydata__steps b {
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.mydata__drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 16px;
+  border: 1px dashed rgba(242, 239, 233, 0.35);
+  text-align: center;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.mydata__drop.is-over {
+  border-color: var(--accent);
+  background: rgba(255, 90, 54, 0.08);
+}
+
+.mydata__dropText {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.15rem;
+}
+
+.mydata__pick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.mydata__btn {
+  position: relative;
+  padding: 10px 16px;
+  border: 1px solid rgba(242, 239, 233, 0.3);
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.mydata__btn[hidden] {
+  display: none;
+}
+
+.mydata__btn:hover,
+.mydata__btn:focus-within {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* El input real queda invisible encima del botón: sigue siendo accesible */
+.mydata__btn input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mydata__status {
+  min-height: 1.4em;
+  margin: 14px 0 0;
+  color: var(--accent);
+  line-height: 1.5;
+}
+
+.mydata.is-busy .mydata__drop {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.mydata__note {
+  margin: 10px 0 0;
+  color: var(--dim);
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .verdict__end {
+    align-items: flex-start;
+  }
+
+  .mydata__panel {
+    padding: 22px 18px 18px;
+  }
+}
+
+.mydata__go {
+  margin-top: 12px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.mydata__go[hidden] {
+  display: none;
+}
+
+.mydata__go:hover {
+  background: var(--ink);
+}
+
+.mydata__go:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }

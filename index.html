@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Sin icono propio: evita la petición a favicon.ico (404) -->
+  <link rel="icon" href="data:,">
   <title>Alvaro Puertolas — La batalla por mi atención</title>
   <!-- El nombre tiene que coincidir con el del archivo: style.css -->
-  <link rel="stylesheet" href="style.css?v=20261212a">
+  <link rel="stylesheet" href="style.css?v=20261214m">
   <noscript>
     <style>
-      body.is-intro { overflow: auto; }
       body.is-intro .panel--cover .panel-inner { opacity: 1; }
       .cursor { display: none; }
     </style>
@@ -31,7 +32,7 @@
   <!-- HUD de telemetría (decorativo) -->
   <div class="hud" aria-hidden="true">
     <div class="hud__c hud__c--tl">
-      <span>SUJETO · <b>alvaropuertolas</b></span>
+      <span>SUJETO · <b id="hudName">alvaropuertolas</b></span>
     </div>
     <div class="hud__c hud__c--tr">
       <span id="hudClock">00:00:00</span>
@@ -55,12 +56,12 @@
         <p class="kicker" data-decode>Algoritmo vs Voluntad</p>
         <h1 class="thesis">La batalla<br>por mi atención.</h1>
         <div class="cover-foot">
-          <p class="byline">alvaropuertolas</p>
+          <p class="byline" id="coverName">alvaropuertolas</p>
           <dl class="sample">
             <dt>Muestra Nº 001</dt><dd>Mi historial de YouTube</dd>
-            <dt>Periodo</dt><dd>2019 — 2025</dd>
-            <dt>Vídeos</dt><dd>39.839</dd>
-            <dt>Búsquedas</dt><dd>7.446</dd>
+            <dt>Periodo</dt><dd id="samplePeriod">2019 — 2025</dd>
+            <dt>Vídeos</dt><dd id="samplePlays">39.839</dd>
+            <dt>Búsquedas</dt><dd id="sampleSearches">7.446</dd>
           </dl>
         </div>
       </div>
@@ -69,7 +70,7 @@
     <section class="panel panel--question">
       <div class="panel-inner">
         <p class="question">¿Consumo lo que <em>yo decido</em> buscar o lo que la página de inicio <em>me sirve en bandeja</em>?</p>
-        <p class="tease" data-decode>39.839 vídeos. ¿Cuántos elegí yo?</p>
+        <p class="tease" id="tease" data-decode>39.839 vídeos. ¿Cuántos elegí yo?</p>
       </div>
     </section>
 
@@ -96,17 +97,20 @@
     </article>
     <section class="verdict" id="verdict" aria-live="polite">
       <div class="verdict__head">
-        <p class="verdict__kicker">Veredicto · 2025</p>
+        <p class="verdict__kicker" id="verdictKicker">Veredicto · 2025</p>
         <p class="verdict__num"><span id="verdictNum">0</span><small>%</small></p>
         <p class="verdict__line">de lo que vi no lo elegí yo.</p>
       </div>
       <div class="verdict__bottom">
         <dl class="verdict__foot">
-          <dt>vídeos que no busqué, 2023—25</dt><dd>≈ 29.300</dd>
-          <dt>vídeos por búsqueda, 2025</dt><dd>5,6</dd>
+          <dt id="verdictRange">vídeos que no busqué, 2023—25</dt><dd id="verdictNotChosen">≈ 29.300</dd>
+          <dt id="verdictVpsLabel">vídeos por búsqueda, 2025</dt><dd id="verdictVps">5,6</dd>
         </dl>
         <p class="verdict__hint">si te quedas quieto, el algoritmo elige por ti</p>
-        <p class="verdict__ask">¿Y tú, cuántos eliges?</p>
+        <div class="verdict__end">
+          <p class="verdict__ask">¿Y tú, cuántos eliges?</p>
+          <button class="verdict__try" id="tryData" type="button">Prueba con tus datos →</button>
+        </div>
       </div>
       <div class="autoplay" aria-live="assertive">
         <p class="autoplay__line">El algoritmo elige por ti.</p>
@@ -121,6 +125,31 @@
     <p class="room__hint room__hint--touch">arrastra para mirar y avanzar</p>
   </div>
 
-  <script src="script.js?v=20261212a"></script>
+  <div class="mydata" id="mydata" role="dialog" aria-modal="true" aria-labelledby="mydataTitle" hidden>
+    <div class="mydata__panel">
+      <button class="mydata__close" id="mydataClose" type="button" aria-label="Cerrar">×</button>
+      <p class="mydata__kicker">Tus datos · no salen de tu dispositivo</p>
+      <h2 class="mydata__title" id="mydataTitle">Mira tu propio historial</h2>
+      <ol class="mydata__steps">
+        <li>Entra en <a href="https://takeout.google.com" target="_blank" rel="noopener">takeout.google.com</a> con tu cuenta y pulsa <b>Anular selección</b>.</li>
+        <li>Baja hasta <b>YouTube y YouTube Music</b> y márcalo. Deja el formato que venga (HTML o JSON, valen los dos).</li>
+        <li>Pulsa <b>Siguiente paso</b> y <b>Crear exportación</b>. Google te manda un enlace por correo: puede tardar de minutos a unas horas.</li>
+        <li>Descarga el ZIP y <b>descomprímelo</b> (doble clic; en el móvil, tócalo en la app Archivos).</li>
+        <li>Arrastra aquí la carpeta <b>Takeout</b>, o elígela con el botón. En el móvil, elige los archivos de la carpeta <i>historial</i> (o <i>history</i>).</li>
+      </ol>
+      <div class="mydata__drop" id="mydataDrop">
+        <p class="mydata__dropText" id="mydataDropText">Suelta aquí la carpeta Takeout</p>
+        <div class="mydata__pick">
+          <label class="mydata__btn"><span id="pickText">Elegir carpeta</span><input type="file" id="pick" webkitdirectory directory multiple></label>
+        </div>
+      </div>
+      <p class="mydata__status" id="mydataStatus" aria-live="polite"></p>
+      <button class="mydata__go" id="mydataGo" type="button" hidden>Ver mi historial →</button>
+      <p class="mydata__note">La web lee los archivos en tu navegador: no se suben a ningún servidor y se olvidan al cerrar la pestaña.</p>
+    </div>
+  </div>
+
+  <script src="datos.js?v=20261214m"></script>
+  <script src="script.js?v=20261214m"></script>
 </body>
 </html>

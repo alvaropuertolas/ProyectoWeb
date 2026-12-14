@@ -21,6 +21,8 @@ Página web de una sola página, con HTML, CSS y JavaScript nativos. Sin framewo
 - Cifras reales del Takeout orientadas a algoritmo vs voluntad; 2019–2022 reconstruidos y marcados. HUD de telemetría en mono y Kuronuri como segunda voz, que se pixela cuanto más manda el algoritmo; capítulo final "fin": esfera de 100 manchas (las 86 se hunden en un remolino, las 14 siguen al cursor y, si te quedas quieto, el remolino se las traga; al 100 %, "El algoritmo elige por ti." y vuelta a la portada; se probó un ojo y se descartó). La sala con TV se descartó el 2026-12-01 por caricaturesca, tras hablarlo con la profesora. Cada año tiene su mundo 3D y la cámara pierde control según el % de algoritmo; los datos de todos los años siguen el mismo hilo: vídeos, búsquedas y vídeos por búsqueda (2026-11-26). La portada pone la tesis como titular y el nombre como firma; la entrada sigue formando el nombre con manchas. 2019–2022 se muestran sin la etiqueta de reconstruidos por decisión del usuario.
 - Paleta: fondo `#141415`, texto hueso y acento naranja `#ff5a36`.
 
+- Al final, "Prueba con tus datos": el visitante suelta su carpeta de Takeout y la web se rehace con su nombre, sus años y su veredicto, todo en su navegador (2026-12-14). Por defecto, los datos de Alvaro.
+
 ## Estado
 - El home está montado y pendiente de revisión visual en navegador.
 - Sin tests y sin build: se comprueba abriendo `index.html` en el navegador.
