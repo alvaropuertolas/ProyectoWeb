@@ -29,6 +29,11 @@ Reglas:
 
 ---
 
+## 2026-12-15 — Titular de portada sin cortes y título de la pestaña
+- **Cambios:** el tamaño del titular "La batalla por mi atención." también se limita al ancho de su caja (`min(10.5vw, 13.5cqi)`, con `container-type` en la portada) y lleva margen derecho para la cursiva. La pestaña se llama "La batalla por mi atención" (sin el nombre).
+- **Motivo:** mientras Kuronuri carga se ve Georgia, más ancha, y a 375 px y 320 px la línea "por mi atención." se salía y se cortaba; el usuario lo veía "a veces". El nombre en la pestaña chocaba al ver los datos de otra persona.
+- **Verificación:** medido en Safari a 375 px con Kuronuri (318 de 330 px) y con Georgia forzada (cabe); en ordenador el tamaño no cambia (107 px a 1.024 px).
+
 ## 2026-12-14 — Arreglos de la revisión a fondo y fin del scroll-snap en ordenador
 - **Cambios:** revisión con tres revisores (Safari, interacción, datos); se contrastaron y arreglaron 16 hallazgos. Safari: en ordenador fuera `scroll-snap-type` (el imán por pantalla lo hace `script.js` con un scroll suave al dejar de desplazarse); en pantallas táctiles sigue el de CSS. Interacción: el "dentro del panel" mira la caja del panel y solo si tiene scroll; las teclas de scroll se bloquean en fase de captura; se puede ampliar con dos dedos; la sala y el sonido quedan inertes con el panel abierto y el foco vuelve al cerrar; se puede soltar la carpeta en cualquier parte del panel; un archivo que no se deja abrir se salta; nunca falla en silencio; el botón "Prueba con tus datos" no se puede pulsar cuando no se ve. Datos: solo se leen HTML/JSON que contienen `youtube.com` (Takeout de todos los productos); fechas en sueco/danés, polaco, turco y ruso, y aviso propio si el idioma no se reconoce; un año de pocos días (exportar a primeros de enero) no es capítulo ni veredicto; sin búsquedas se muestra "—" y no se dice "busqué"; el JSON no cuenta YouTube Music (como el HTML); un CSV con columna URL (suscripciones) nunca da el nombre; una carga fallida borra la anterior; en móvil, un JSON de más de 80 MB pide exportar en HTML.
 - **Motivo:** dejar la función lista para cualquier navegador y dispositivo antes de publicarla.

@@ -101,9 +101,18 @@ h1 {
   font-family: var(--serif);
   font-style: italic;
   font-size: clamp(3rem, 10.5vw, 11.5rem);
+  /* Nunca más ancho que su caja (13,5 % del ancho de la caja × 6,9 em de la línea
+     más larga < 100 %), ni con la fuente de reserva mientras carga Kuronuri */
+  font-size: clamp(2.2rem, min(10.5vw, 13.5cqi), 11.5rem);
   font-weight: 400;
   line-height: 0.9;
   letter-spacing: -0.03em;
+  /* La cursiva sobresale a la derecha */
+  padding-right: 0.08em;
+}
+
+.panel--cover .panel-inner {
+  container-type: inline-size;
 }
 
 .byline {
